@@ -1,5 +1,35 @@
 ## Changelog
 
+### 2.2.0 — 2026-12-01
+
+#### Aggiunto
+
+- **Filtri e ordinamenti nel prototipo**: `entity.filter` / `entity.sort` sulle viste (model-driven), sugli elenchi (code app) e sulle pagine Power Pages; `bindings.filter` / `bindings.sort` su tutti i componenti.
+  - `filter` accetta un oggetto `{colonna: valore}` (un array vale "in") oppure condizioni `"colonna op valore"` in AND, con `eq ne gt ge lt le in not-in null not-null`.
+  - `sort` accetta `"colonna [asc|desc]"` o una lista; i valori vuoti vanno in fondo.
+  - Nella generative page `limit` si applica dopo filtro e ordinamento, quindi mostra davvero i primi N.
+- **KPI**: `countLabel` per il riquadro di conteggio. I riquadri `groupBy` su una choice seguono l'ordine delle opzioni, quindi non cambiano posto dopo una modifica nella simulazione.
+- **Lingua e formati** in `config/index.yaml`:
+  - `language: it|en` traduce i testi di renderer, shell model-driven e simulazione condivisa e imposta `<html lang>`;
+  - `locale` (es. `en-US`) e `currency` impostano i formati di numeri, valute e date;
+  - in alternativa si puo usare `lcid`.
+- **Favicon**: `favicon` (URL/data URI o `{text, background, color}`). Senza chiave un'icona vuota evita la richiesta `/favicon.ico` (404 con `npm run serve`).
+- **Breadcrumb del modulo**: punta alla schermata (o al record) da cui il record e stato aperto; in mancanza, alla prima vista che usa il modulo come `targetForm`.
+- **Validazione** in `validate-poc-config`:
+  - `filter`/`sort` senza dataset, su colonne assenti dai record, con operatori o direzioni non validi;
+  - `countLabel` non testuale;
+  - `locale`, `currency`, `lcid` e `favicon` non validi.
+- Le date solo-giorno (`2026-11-22`) si mostrano nello stesso giorno in ogni fuso orario.
+
+#### Invariato
+
+- Senza le nuove chiavi il prototipo e quello della 2.1.0: tutti i record nell'ordine del dataset, testi in italiano, formati it-IT.
+- I messaggi di errore del server della simulazione restano in italiano.
+
+#### Aggiornamento di una POC esistente
+
+- Eseguire `node <plugin-root>/scripts/poc-init.mjs --root <poc-root> --update`, che porta i nuovi `app/` e `scripts/` senza toccare `config/`, poi aggiungere le chiavi desiderate e rigenerare con `npm run check`.
+
 ### 2.1.0 — 2026-11-24
 
 #### Aggiunto

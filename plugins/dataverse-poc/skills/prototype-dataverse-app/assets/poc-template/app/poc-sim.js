@@ -20,6 +20,30 @@
     var source = null;
     var pollTimer = null;
 
+    // Testi del client: italiano di default, setLanguage('en') da poc-app.js (config.language / locale / lcid).
+    // I messaggi di errore del server (sim-http) restano in italiano: sono diagnostica per chi prepara la demo.
+    var STRINGS = {
+        it: {
+            corrupt: 'Stato della simulazione illeggibile.', seedChanged: 'Dati iniziali cambiati (config/data).',
+            local: 'Simulazione locale', noDataverse: 'dati sintetici, nessun Dataverse', reset: 'Ripristina', cancel: 'Annulla',
+            resetTitle: 'Ripristinare la simulazione?', resetText: 'Tutte le finestre tornano ai dati iniziali di config/data. Lo stato attuale viene salvato in .sim/backup/.',
+            deleteTitle: 'Eliminare il record?', deleteBefore: 'Il record ', deleteAfter: ' viene eliminato in tutte le finestre. Ripristina riporta i dati iniziali.', del: 'Elimina',
+            conflictTitle: 'Record modificato in un\'altra finestra',
+            conflictText: 'Qualcuno ha salvato questo record dopo che lo hai aperto. Ricarica per vedere la sua versione, oppure sovrascrivi con le tue modifiche.',
+            reload: 'Ricarica', overwrite: 'Sovrascrivi'
+        },
+        en: {
+            corrupt: 'Simulation state is unreadable.', seedChanged: 'Seed data changed (config/data).',
+            local: 'Local simulation', noDataverse: 'synthetic data, no Dataverse', reset: 'Reset', cancel: 'Cancel',
+            resetTitle: 'Reset the simulation?', resetText: 'Every window goes back to the seed data in config/data. The current state is saved in .sim/backup/.',
+            deleteTitle: 'Delete the record?', deleteBefore: 'Record ', deleteAfter: ' is deleted in every window. Reset brings back the seed data.', del: 'Delete',
+            conflictTitle: 'Record changed in another window',
+            conflictText: 'Someone saved this record after you opened it. Reload to see their version, or overwrite it with your changes.',
+            reload: 'Reload', overwrite: 'Overwrite'
+        }
+    };
+    var L = STRINGS.it;
+
     function esc(v) { return String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
     function request(method, path, body, headers) {
@@ -88,12 +112,12 @@
             el.addEventListener('click', function (e) { if (e.target.closest('[data-sim-reset]')) confirmReset(); });
         }
         var warn = !health ? '' : health.status === 'corrupt'
-            ? '<span class="sim-warn">Stato della simulazione illeggibile.</span>'
-            : health.seedChanged ? '<span class="sim-warn">Dati iniziali cambiati (config/data).</span>' : '';
+            ? '<span class="sim-warn">' + esc(L.corrupt) + '</span>'
+            : health.seedChanged ? '<span class="sim-warn">' + esc(L.seedChanged) + '</span>' : '';
         el.className = warn ? 'warn' : '';
-        el.innerHTML = '<span class="sim-dot"></span><strong>Simulazione locale</strong> · dati sintetici, nessun Dataverse' +
+        el.innerHTML = '<span class="sim-dot"></span><strong>' + esc(L.local) + '</strong> · ' + esc(L.noDataverse) +
             (health && health.status === 'ok' ? ' · rev <span data-sim-rev>' + esc(lastRev) + '</span>' : '') + warn +
-            '<button type="button" data-sim-reset>Ripristina</button>';
+            '<button type="button" data-sim-reset>' + esc(L.reset) + '</button>';
     }
 
     function dialog(title, text, buttons) {
@@ -115,8 +139,8 @@
     }
 
     function confirmReset() {
-        return dialog('Ripristinare la simulazione?', 'Tutte le finestre tornano ai dati iniziali di config/data. Lo stato attuale viene salvato in .sim/backup/.',
-            [{ label: 'Annulla', value: 'no' }, { label: 'Ripristina', value: 'yes', primary: true }])
+        return dialog(L.resetTitle, L.resetText,
+            [{ label: L.cancel, value: 'no' }, { label: L.reset, value: 'yes', primary: true }])
             .then(function (choice) { if (choice === 'yes') return api.reset(); });
     }
 
@@ -204,8 +228,8 @@
         },
         // Chiede conferma ed elimina; 409 referenced se altri record lo usano nei lookup.
         remove: function (ln, key) {
-            return dialog('Eliminare il record?', 'Il record ' + key + ' viene eliminato in tutte le finestre. Ripristina riporta i dati iniziali.',
-                [{ label: 'Annulla', value: 'no' }, { label: 'Elimina', value: 'yes', primary: true }])
+            return dialog(L.deleteTitle, L.deleteBefore + key + L.deleteAfter,
+                [{ label: L.cancel, value: 'no' }, { label: L.del, value: 'yes', primary: true }])
                 .then(function (choice) {
                     if (choice !== 'yes') return false;
                     return request('DELETE', '/_sim/api/data/' + encodeURIComponent(ln) + '/' + encodeURIComponent(key), undefined, { 'If-Match': '"' + api.revOf(ln, key) + '"' })
@@ -216,10 +240,11 @@
         resolveConflict: function (ln, err) {
             var current = err.body && err.body.current;
             if (current) upsert(ln, current);
-            return dialog('Record modificato in un\'altra finestra', 'Qualcuno ha salvato questo record dopo che lo hai aperto. Ricarica per vedere la sua versione, oppure sovrascrivi con le tue modifiche.',
-                [{ label: 'Ricarica', value: 'reload' }, { label: 'Sovrascrivi', value: 'overwrite', primary: true }]);
+            return dialog(L.conflictTitle, L.conflictText,
+                [{ label: L.reload, value: 'reload' }, { label: L.overwrite, value: 'overwrite', primary: true }]);
         },
         reload: function () { return resync('resync'); },
+        setLanguage: function (lang) { L = STRINGS[lang] || STRINGS.it; if (health) banner(); },
         reset: function () { return request('POST', '/_sim/reset', {}).then(function () { return resync('reset'); }); },
         confirmReset: confirmReset
     };

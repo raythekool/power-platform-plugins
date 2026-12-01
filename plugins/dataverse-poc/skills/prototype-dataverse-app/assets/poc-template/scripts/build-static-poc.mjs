@@ -2,7 +2,7 @@
 // file system) and the requirements coverage report dist/requirements-coverage.{md,json}.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { appAssets, page, read, scriptJson } from './lib/poc-html.mjs';
+import { appAssets, page, pageLang, read, scriptJson } from './lib/poc-html.mjs';
 import { computeCoverage, loadModel, pocDir, report, toBrowserModel } from './lib/poc-model.mjs';
 
 const model = loadModel();
@@ -17,7 +17,7 @@ if (!errors.length) {
     const body = [`<script>window.POC_MODEL = ${scriptJson(toBrowserModel(model))};</script>`,
         ...js.map((f) => `<script>/* ${f} */\n${read(f).replace(/<\/script/gi, '<\\/script')}</script>`)].join('\n');
     const fileName = `${model.config.application?.logicalName ?? 'poc'}.html`;
-    writeFileSync(join(distDir, fileName), page({ title: model.config.application?.displayName ?? 'POC', head, body }));
+    writeFileSync(join(distDir, fileName), page({ title: model.config.application?.displayName ?? 'POC', lang: pageLang(model.config), head, body }));
 
     coverage = computeCoverage(model);
     writeFileSync(join(distDir, 'requirements-coverage.json'), JSON.stringify(coverage, null, 2));

@@ -22,6 +22,10 @@ application:
   logicalName: ava_order_service
   displayName: Order Service
 customerServiceWorkspace: false # opzionale, solo model-driven; true solo su richiesta esplicita
+language: en                   # opzionale (2.2.0): testi di renderer, shell e simulazione, it (default) | en
+locale: en-US                  # opzionale (2.2.0): formati di numeri, valute e date (default it-IT, oppure dalla lingua)
+currency: EUR                  # opzionale (2.2.0): valuta dei campi money senza currency propria
+favicon: { text: A, background: "#0f6cbd", color: "#ffffff" } # opzionale: oppure URL/data URI; default icona vuota
 simulation:                    # opzionale: simulazione condivisa in stage P, vedi simulazione-condivisa.md
   portal: { kind: plugin-spa, screens: [ava_order_view] }
 modelDrivenApps:               # opzionale, solo appType: model-driven
@@ -314,6 +318,8 @@ Il renderer dello scaffold disegna la POC solo da queste chiavi; non serve scriv
 | Dove | Chiave | Effetto |
 | --- | --- | --- |
 | `config/index.yaml` | `demoUser.initials` | Iniziali dell'utente nell'header (default `MD`/`DU`) |
+| `config/index.yaml` | `language`, `locale`, `currency` (oppure `lcid`) | Lingua dei testi (`it`, `en`; anche `<html lang>`) e formati di numeri, valute e date; senza chiavi italiano e it-IT |
+| `config/index.yaml` | `favicon` | Icona della scheda: URL/data URI o `{text, background, color}`; senza chiave un'icona vuota evita la richiesta `/favicon.ico` |
 | `config/index.yaml` (model-driven) | `customerServiceWorkspace: true` | Schede di sessione solo per Customer Service Workspace; assente o `false` usa la navigazione standard |
 | `config/index.yaml` (code-app) | `codeApp.navigation: [logicalName]` | Ordine delle voci di menu; default: entita che non sono `targetForm` di un'altra |
 | `config/index.yaml` (power-pages) | `powerPages.navigation`, `powerPages.demoPersona`, `webRoles`, `tablePermissions` | Menu in alto, selettore della persona, pagine riservate, privilegi (`Nuovo` con create, `Salva` con write) |
@@ -321,6 +327,7 @@ Il renderer dello scaffold disegna la POC solo da queste chiavi; non serve scriv
 | `entity` | `dataset`, `targetForm`, `primaryColumn` | Vista (model-driven) o elenco (code-app) e schermata di dettaglio aperta dalla riga |
 | `entity` | `columns: [campo \| {field, label}]` | Colonne della griglia; default: colonna primaria + 5 colonne del primo record |
 | `entity` | `viewName` | Titolo della vista (default `displayName`) |
+| `entity` | `filter`, `sort` | Filtro e ordinamento della griglia (vista, elenco, pagina Power Pages), con la sintassi descritta sotto; senza chiavi tutti i record nell'ordine del dataset |
 | `entity` | `headerFields: [logicalName]` | Campi nell'intestazione del modulo (default: i primi tre valorizzati) |
 | `entity` | `messageBar: {level, text}` | Barra dei messaggi del modulo (`info`, `warning`, `error`) |
 | `sections[]` | `components: [logicalName]` | Componenti locali ospitati dalla sezione (le definizioni usano `uses`) |
@@ -333,15 +340,26 @@ Il renderer dello scaffold disegna la POC solo da queste chiavi; non serve scriv
 
 | `type` | Chiavi |
 | --- | --- |
-| tutti | `dataset`, `relatedField` (filtra sul record aperto), `filter: {campo: valore}`, `targetForm` |
-| `kpi` | `items: [{label, value, tone}]` statici, oppure `groupBy`, oppure conteggio con `sumField`/`sumLabel` |
+| tutti | `dataset`, `relatedField` (filtra sul record aperto), `filter`, `sort`, `targetForm` |
+| `kpi` | `items: [{label, value, tone}]` statici, oppure `groupBy` (riquadri nell'ordine delle opzioni choice), oppure conteggio con `countLabel` e `sumField`/`sumLabel` |
 | `subgrid` | `fields` (colonne) |
 | `timeline` | `dateField`, `titleField`, `textField` |
 | `bpf` | `stages: [etichetta]`, `stageField` (dal record) o `activeStage` |
-| `generative-page` | `text` (contenuto generato simulato), `dataset` + `fields` + `limit` |
+| `generative-page` | `text` (contenuto generato simulato), `dataset` + `fields` + `limit` (applicato dopo `filter` e `sort`), `countLabel` |
 | `pcf` | `field` (+ `max` per i numerici) sul record aperto, oppure `dataset` + `fields` |
 
 Le opzioni choice si leggono da `dataverse.choice.options`, `dataverse.choice` (lista) o `dataverse.options`, sempre come `{value, label}`.
+
+`filter` e `sort` (entita e componenti) leggono le colonne dei record del dataset:
+
+```yaml
+filter: { ava_statuscode: 1 }                          # uguaglianza; un array come valore vale "in"
+filter: "ava_amount gt 3000"                            # una condizione
+filter: ["ava_statuscode in [1, 2]", "ava_closedon null"] # piu condizioni, in AND
+sort: ava_amount desc                                    # oppure una lista: [ava_amount desc, ava_name]
+```
+
+Operatori: `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `in [a, b]`, `not-in [a, b]`, `null`, `not-null`. I confronti sono numerici quando entrambi i valori sono numeri, altrimenti testuali (le date ISO si confrontano correttamente); `true`/`false` sono booleani. Nel sort i valori vuoti vanno in fondo. Il filtro del prototipo e il contratto per lo stage R: chi realizza la vista lo traduce nel FetchXML.
 
 ## Regole di validazione attese
 
@@ -364,6 +382,8 @@ I validator della POC devono segnalare almeno:
 - `args` con una chiave non dichiarata in `params`, un parametro `required` mancante o un valore incompatibile con `params[].type`;
 - definizione dichiarata e mai usata da nessuna istanza;
 - riferimenti `requirements` non presenti nel manifest `config/requirements.yaml`;
-- relazioni dei dataset che puntano a chiavi inesistenti.
+- relazioni dei dataset che puntano a chiavi inesistenti;
+- `filter` o `sort` senza `dataset`, con una colonna assente dai record, un operatore sconosciuto, `in`/`not-in` senza lista, un confronto senza valore o una direzione diversa da `asc`/`desc`; `countLabel` non testuale;
+- `locale` che non e un tag BCP 47, `currency` che non e un codice ISO 4217, `lcid` non intero, `favicon` che non e un testo o un oggetto (avviso: `language` diversa da `it`/`en`).
 
 I validator segnalano inoltre, come avviso e non come errore, due componenti locali che condividono `type` e stesso insieme di `bindings.fields` su schermate diverse: e il segnale che manca una definizione riusabile.

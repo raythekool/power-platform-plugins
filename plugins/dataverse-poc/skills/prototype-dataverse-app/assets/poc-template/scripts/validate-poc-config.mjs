@@ -68,6 +68,62 @@ const checkReqs = (where, list) => {
 const datasetNames = new Set(model.datasets.map((d) => d.doc.logicalName ?? d.ref.logicalName));
 const checkDataset = (where, ds) => { if (ds && !datasetNames.has(ds)) warnings.push(`${where}: dataset "${ds}" senza dati demo in config/data/ (la vista resta vuota)`); };
 
+// --- filtri e ordinamenti (entity.filter / entity.sort, bindings.filter / bindings.sort) -------------
+// Stessa grammatica di app/poc-app.js: oggetto { colonna: valore } oppure condizioni "colonna op valore".
+const CONDITION = /^\s*(\S+)\s+(eq|ne|gt|ge|lt|le|in|not-in|null|not-null)\b\s*(.*)$/;
+const datasetColumns = new Map(model.datasets.map((d) => [d.doc.logicalName ?? d.ref.logicalName,
+    new Set((d.doc.records ?? []).flatMap((r) => Object.keys(r ?? {})))]));
+function checkColumnRef(where, what, ds, column) {
+    const cols = datasetColumns.get(ds);
+    if (cols?.size && !cols.has(column)) errors.push(`${where}: ${what} sulla colonna "${column}" assente dai record di ${ds}`);
+}
+function checkFilter(where, ds, filter) {
+    if (filter === undefined || filter === null) return;
+    for (const c of [].concat(filter)) {
+        if (c && typeof c === 'object' && !Array.isArray(c)) { for (const k of Object.keys(c)) checkColumnRef(where, 'filter', ds, k); continue; }
+        const m = CONDITION.exec(String(c));
+        if (!m) { errors.push(`${where}: filter "${c}" non valido: atteso "colonna eq|ne|gt|ge|lt|le valore", "colonna in|not-in [a, b]" o "colonna null|not-null"`); continue; }
+        const [, column, op, arg] = m;
+        if (['in', 'not-in'].includes(op) && !/^\[.*\]$/.test(arg.trim())) errors.push(`${where}: filter "${c}": ${op} vuole una lista [a, b]`);
+        if (['eq', 'ne', 'gt', 'ge', 'lt', 'le'].includes(op) && !arg.trim()) errors.push(`${where}: filter "${c}" senza valore`);
+        if (['null', 'not-null'].includes(op) && arg.trim()) errors.push(`${where}: filter "${c}": ${op} non vuole un valore`);
+        checkColumnRef(where, 'filter', ds, column);
+    }
+}
+function checkSort(where, ds, sort) {
+    if (sort === undefined || sort === null) return;
+    for (const s of [].concat(sort)) {
+        const obj = s && typeof s === 'object';
+        const parts = obj ? [] : String(s).trim().split(/\s+/);
+        const field = obj ? s.field : parts[0];
+        const dir = obj ? (s.direction ?? s.dir ?? (s.desc ? 'desc' : 'asc')) : parts[1] ?? 'asc';
+        if (!field) { errors.push(`${where}: sort senza colonna`); continue; }
+        if (!/^(asc|desc)$/i.test(dir) || parts.length > 2) errors.push(`${where}: sort "${obj ? field : s}" non valido: atteso "colonna [asc|desc]"`);
+        checkColumnRef(where, 'sort', ds, field);
+    }
+}
+function checkFilterSort(where, owner) {
+    if (owner.filter === undefined && owner.sort === undefined) return;
+    if (!owner.dataset) { errors.push(`${where}: filter/sort senza dataset`); return; }
+    checkFilter(where, owner.dataset, owner.filter);
+    checkSort(where, owner.dataset, owner.sort);
+}
+
+// --- lingua, formati, favicon (config/index.yaml) -----------------------------------------------------
+if (config.language !== undefined && !['it', 'en'].includes(String(config.language).slice(0, 2).toLowerCase())) {
+    warnings.push(`config/index.yaml: language "${config.language}" non supportata dal renderer (it, en): testi in italiano`);
+}
+if (config.locale !== undefined) {
+    try {
+        if (!Intl.NumberFormat.supportedLocalesOf([String(config.locale)]).length) warnings.push(`config/index.yaml: locale "${config.locale}" non supportato da Node: verificare i formati nel browser`);
+    } catch { errors.push(`config/index.yaml: locale "${config.locale}" non valido (atteso un tag BCP 47, es. en-US)`); }
+}
+if (config.currency !== undefined && !/^[A-Z]{3}$/.test(String(config.currency))) errors.push(`config/index.yaml: currency "${config.currency}" non valida (codice ISO 4217, es. EUR)`);
+if (config.lcid !== undefined && !Number.isInteger(config.lcid)) errors.push(`config/index.yaml: lcid "${config.lcid}" non valido (intero, es. 1033)`);
+if (config.favicon !== undefined && typeof config.favicon !== 'string' && (typeof config.favicon !== 'object' || config.favicon === null || Array.isArray(config.favicon))) {
+    errors.push('config/index.yaml: favicon deve essere un URL/data URI oppure { text, background, color }');
+}
+
 // --- dataverse contracts ---------------------------------------------------------------------
 function checkTable(where, t) {
     if (!t.source || !['standard', 'custom'].includes(t.source)) errors.push(`${where}: source deve essere standard o custom`);
@@ -113,6 +169,8 @@ for (const { file, doc } of model.components) {
     checkComponentType(file, doc);
     if (legacy && !doc.hostSelector) errors.push(`${file}: hostSelector obbligatorio in modalita legacy-html`);
     if (doc.bindings?.dataset) checkDataset(file, doc.bindings.dataset);
+    if (doc.bindings) checkFilterSort(file, doc.bindings);
+    if (doc.bindings?.countLabel !== undefined && typeof doc.bindings.countLabel !== 'string') errors.push(`${file}: countLabel deve essere un testo`);
     locals.set(doc.logicalName, { file, doc, hosts: [] });
 }
 function checkComponentType(file, doc) {
@@ -157,6 +215,7 @@ for (const e of model.entities) {
     if (ent.dataverse?.table) checkTable(`${where} dataverse.table`, ent.dataverse.table);
     for (const [i, t] of (ent.dataverse?.tables ?? []).entries()) checkTable(`${where} dataverse.tables[${i}]`, t);
     if (ent.dataset) checkDataset(where, ent.dataset);
+    checkFilterSort(where, ent);
     if (md && pageType === 'view') {
         if (!ent.dataset) errors.push(`${where}: una view deve dichiarare dataset`);
         if (!('targetForm' in ent)) errors.push(`${where}: una view deve dichiarare targetForm`);

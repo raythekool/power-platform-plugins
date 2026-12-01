@@ -22,6 +22,30 @@
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    // --- testi della shell ----------------------------------------------------
+    // Italiano di default; setLanguage('en') (chiamato da poc-app.js in base a
+    // config.language / config.locale / config.lcid) passa all'inglese. Lingue ignote: italiano.
+    var STRINGS = {
+        it: {
+            toggleSitemap: 'Espandi o comprimi la site map', utilities: 'Utilita', mdApps: 'App model-driven',
+            searchRecords: 'Cerca record', prototype: 'Prototipo',
+            notSoftware: '<strong>Non \u00e8 software funzionante.</strong> Dati sintetici, nessuna connessione a Dataverse.',
+            tabsOf: 'di 10 schede', home: 'Home', recent: 'Recenti', noRecent: 'Nessun record aperto di recente.',
+            pin: 'Aggiungi ai preferiti', pinned: 'Aggiunti', noPinned: 'Usa l\'icona nei Recenti per aggiungere un record.',
+            workArea: 'Area di lavoro', of: 'di', page: 'Pagina'
+        },
+        en: {
+            toggleSitemap: 'Expand or collapse the site map', utilities: 'Utilities', mdApps: 'Model-driven apps',
+            searchRecords: 'Search records', prototype: 'Prototype',
+            notSoftware: '<strong>Not functional software.</strong> Synthetic data, no connection to Dataverse.',
+            tabsOf: 'of 10 tabs', home: 'Home', recent: 'Recent', noRecent: 'No recently opened records.',
+            pin: 'Pin to the site map', pinned: 'Pinned', noPinned: 'Use the pin icon in Recent to pin a record.',
+            workArea: 'Change area', of: 'of', page: 'Page'
+        }
+    };
+    var S = STRINGS.it;
+    function setLanguage(lang) { S = STRINGS[lang] || STRINGS.it; }
+
     // --- stato --------------------------------------------------------------
     function createState(cfg) {
         if (cfg.customerServiceWorkspace !== undefined && typeof cfg.customerServiceWorkspace !== 'boolean') {
@@ -139,16 +163,16 @@
                 esc(app.displayName) + '</span></button>';
         }).join('');
         return '<header class="mda-header">' +
-            '<button class="hdr-btn" data-toggle-sitemap="1" title="Espandi o comprimi la site map">\u2261</button>' +
-            '<span class="hdr-btn" title="Utilita">' + GLYPH.waffle + '</span>' +
+            '<button class="hdr-btn" data-toggle-sitemap="1" title="' + esc(S.toggleSitemap) + '">\u2261</button>' +
+            '<span class="hdr-btn" title="' + esc(S.utilities) + '">' + GLYPH.waffle + '</span>' +
             '<span class="product">Dynamics 365</span>' +
             '<span class="sep"></span>' +
             '<span class="app-menu-anchor"><button class="app-name" data-app-menu="1">' + esc(selectedApp.displayName) +
             '<span class="chev">' + GLYPH.chevron + '</span></button>' +
-            (shell.appMenuOpen ? '<div class="shell-menu app-menu"><div class="shell-menu-label">App model-driven</div>' + appMenu + '</div>' : '') +
+            (shell.appMenuOpen ? '<div class="shell-menu app-menu"><div class="shell-menu-label">' + esc(S.mdApps) + '</div>' + appMenu + '</div>' : '') +
             '</span>' +
             '<span class="grow"></span>' +
-            '<span class="search">' + GLYPH.search + ' Cerca record</span>' +
+            '<span class="search">' + GLYPH.search + ' ' + esc(S.searchRecords) + '</span>' +
             '<span class="grow"></span>' +
             '<span class="hdr-btn">' + GLYPH.plus + '</span>' +
             '<span class="hdr-btn">' + GLYPH.settings + '</span>' +
@@ -170,8 +194,8 @@
             document.documentElement.style.setProperty('--banner-h', show ? '29px' : '0px');
         }
         if (!show) return '';
-        return '<div class="proto-banner"><span class="badge sim">Prototipo</span>' +
-            '<span>' + (message || '<strong>Non \u00e8 software funzionante.</strong> Dati sintetici, nessuna connessione a Dataverse.') + '</span></div>';
+        return '<div class="proto-banner"><span class="badge sim">' + esc(S.prototype) + '</span>' +
+            '<span>' + (message || S.notSoftware) + '</span></div>';
     }
 
     // titleForTab(tab) -> string; pageTypeForTab(tab) -> 'dashboard'|'view'|'form'|'custom-page'
@@ -191,7 +215,7 @@
                 (state.tabs.length > 1 ? '<span class="close" data-close-tab="' + index + '">' + GLYPH.close + '</span>' : '') +
                 '</button>';
         });
-        html += '<span class="tab-count">' + state.tabs.length + ' di 10 schede</span>';
+        html += '<span class="tab-count">' + state.tabs.length + ' ' + esc(S.tabsOf) + '</span>';
         return html + '</div>';
     }
 
@@ -222,27 +246,27 @@
 
         if (cfg.navigation.showHome) {
             html += '<button class="nav-item' + (current === home ? ' active' : '') + '" data-nav="' + esc(home) + '">' +
-                '<span class="glyph">' + GLYPH.home + '</span><span class="nav-label">Home</span></button>';
+                '<span class="glyph">' + GLYPH.home + '</span><span class="nav-label">' + esc(S.home) + '</span></button>';
         }
 
         if (cfg.navigation.showRecent) {
             html += '<button class="nav-item" data-expand="recent"><span class="glyph">' + GLYPH.recent + '</span>' +
-                '<span class="nav-label">Recenti</span><span class="nav-count">' + GLYPH.chevron + '</span></button>';
+                '<span class="nav-label">' + esc(S.recent) + '</span><span class="nav-count">' + GLYPH.chevron + '</span></button>';
             if (state.expand.recent) {
-                if (!state.recent.length) html += '<div class="sub-empty">Nessun record aperto di recente.</div>';
+                if (!state.recent.length) html += '<div class="sub-empty">' + esc(S.noRecent) + '</div>';
                 state.recent.forEach(function (item, index) {
                     html += '<button class="sub-item" data-open="' + esc(item.screen) + '" data-key="' + esc(item.key) + '">' +
                         '<span class="name">' + esc(opts.recordLabel(item.screen, item.key)) + '</span>' +
-                        '<span class="pin" data-pin="' + index + '" title="Aggiungi ai preferiti">' + GLYPH.pinned + '</span></button>';
+                        '<span class="pin" data-pin="' + index + '" title="' + esc(S.pin) + '">' + GLYPH.pinned + '</span></button>';
                 });
             }
         }
 
         if (cfg.navigation.showPinned) {
             html += '<button class="nav-item" data-expand="pinned"><span class="glyph">' + GLYPH.pinned + '</span>' +
-                '<span class="nav-label">Aggiunti</span><span class="nav-count">' + GLYPH.chevron + '</span></button>';
+                '<span class="nav-label">' + esc(S.pinned) + '</span><span class="nav-count">' + GLYPH.chevron + '</span></button>';
             if (state.expand.pinned) {
-                if (!state.pinned.length) html += '<div class="sub-empty">Usa l\'icona nei Recenti per aggiungere un record.</div>';
+                if (!state.pinned.length) html += '<div class="sub-empty">' + esc(S.noPinned) + '</div>';
                 state.pinned.forEach(function (item) {
                     html += '<button class="sub-item" data-open="' + esc(item.screen) + '" data-key="' + esc(item.key) + '">' +
                         '<span class="name">' + esc(opts.recordLabel(item.screen, item.key)) + '</span></button>';
@@ -271,7 +295,7 @@
                 '<span class="glyph">' + GLYPH.view + '</span>' +
                 '<span class="area-name">' + esc(area.displayName) + '</span>' +
                 '<span class="chev">' + GLYPH.chevron + '</span></button>' +
-                (state.areaMenuOpen ? '<div class="shell-menu area-menu"><div class="shell-menu-label">Area di lavoro</div>' + areaMenu + '</div>' : '') +
+                (state.areaMenuOpen ? '<div class="shell-menu area-menu"><div class="shell-menu-label">' + esc(S.workArea) + '</div>' + areaMenu + '</div>' : '') +
                 '</span>';
         }
         html += '</nav>';
@@ -297,11 +321,11 @@
 
     function gridFooter(count) {
         var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-        return '<div class="grid-footer"><span>1 - ' + count + ' di ' + count + '</span>' +
+        return '<div class="grid-footer"><span>' + (count ? 1 : 0) + ' - ' + count + ' ' + esc(S.of) + ' ' + count + '</span>' +
             '<span class="grow"></span>' +
             '<div class="jump-bar">' + letters.map(function (l) { return '<span>' + l + '</span>'; }).join('') + '</div>' +
             '<span class="grow"></span>' +
-            '<div class="pager"><span>Pagina 1</span><span>\u2039</span><span>\u203A</span></div></div>';
+            '<div class="pager"><span>' + esc(S.page) + ' 1</span><span>\u2039</span><span>\u203A</span></div></div>';
     }
 
     // --- interazioni comuni -----------------------------------------------------
@@ -408,6 +432,7 @@
         commandBar: commandBar,
         gridFooter: gridFooter,
         handleShellClick: handleShellClick,
-        enableSitemapResize: enableSitemapResize
+        enableSitemapResize: enableSitemapResize,
+        setLanguage: setLanguage
     };
 })(window);
