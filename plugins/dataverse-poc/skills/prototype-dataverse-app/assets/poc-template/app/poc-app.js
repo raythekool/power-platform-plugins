@@ -6,6 +6,8 @@
    - appType power-pages: sito con menu in alto, persone simulate e table permission (config.powerPages).
    Estensioni di progetto: app/custom.js puo registrare renderer con
    PocApp.registerComponent('<type>', function (component, ctx, helpers) { return '<html>'; }).
+   Chiavi di config/index.yaml: language/locale/currency (oppure lcid) e favicon; viste: entity.filter / entity.sort;
+   componenti: bindings.filter, bindings.sort, bindings.countLabel (dalla 2.2.0).
    Non modificare per una singola POC: i miglioramenti vanno nella skill. */
 (function (global) {
     'use strict';
@@ -19,6 +21,82 @@
     var isMD = cfg.appType === 'model-driven';
     var prefix = (cfg.naming && cfg.naming.prefix) || '';
     var custom = {};
+
+    // --- lingua e formati (config/index.yaml) --------------------------------------------
+    // `language: en|it`: testi di renderer, shell e simulazione. `locale: en-US`: formati di numeri, valute e date.
+    // `currency: EUR`: valuta di default dei campi money. In alternativa a language/locale: `lcid: 1033|1040|...`.
+    // Senza chiavi: italiano e it-IT, come nella 2.1.0.
+    var LCID_LOCALE = { 1033: 'en-US', 2057: 'en-GB', 4105: 'en-CA', 3081: 'en-AU', 1040: 'it-IT', 2064: 'it-CH' };
+    var locale = cfg.locale || LCID_LOCALE[cfg.lcid] || ({ en: 'en-US', it: 'it-IT' })[String(cfg.language || '').toLowerCase()] || 'it-IT';
+    try { new Intl.NumberFormat(locale); } catch (e) { locale = 'it-IT'; }
+    var lang = String(cfg.language || locale).slice(0, 2).toLowerCase();
+    var STRINGS = {
+        it: {
+            yes: 'Sì', no: 'No', noRecords: 'Nessun record.', noName: '(senza nome)', notRendered: 'Contenuto non ancora reso nel prototipo: ',
+            empty: '(vuoto)', record: 'Record', noActivity: 'Nessuna attività.', genText: 'Contenuto generato simulato.',
+            simulation: 'Simulazione', pcfControl: 'Controllo PCF', genPage: 'Generative page', type: 'Tipo', typeNotRendered: 'non ancora reso.',
+            general: 'Generale', newRecord: 'Nuovo record: ', recordOne: 'record', records: 'record', keywordFilter: 'Filtra per parola chiave',
+            standardPage: 'Pagina standard', table: 'tabella', standardNotModelled: 'pagina standard non modellata in config/entities/',
+            noDataset: 'nessun dataset demo', missingShell: 'mda-shell.js mancante: copiarlo in app/ (appType model-driven).',
+            screenMissing: 'schermata inesistente', pageMissing: 'pagina inesistente',
+            cmdNew: 'Nuovo', cmdDelete: 'Elimina', cmdRefresh: 'Aggiorna', cmdEmailLink: 'Invia collegamento', cmdFlow: 'Flusso',
+            cmdReport: 'Esegui report', cmdExcel: 'Esporta in Excel', cmdSave: 'Salva', cmdSaveClose: 'Salva e chiudi',
+            cmdAssign: 'Assegna', cmdSetDefault: 'Imposta come predefinito',
+            noChanges: 'Nessuna modifica da salvare.', recordCreated: 'Record creato: ', changesSaved: 'Modifiche salvate.',
+            reloaded: 'Record ricaricato con la versione dell\'altra finestra.', saveFailed: 'Salvataggio non riuscito', deleteFailed: 'Eliminazione non riuscita',
+            stale: 'Il record è stato modificato in un\'altra finestra: al salvataggio potrai ricaricarlo o sovrascriverlo.',
+            goneBefore: 'Il record ', goneAfter: ' non esiste più: è stato eliminato o la simulazione è stata ripristinata.',
+            prototype: 'Prototipo', notSoftware: 'Non è software funzionante.', syntheticData: 'Dati sintetici, nessuna connessione a Dataverse.',
+            ppBanner: 'Sito Power Pages simulato: dati sintetici, persone e table permission dichiarate nel YAML.',
+            anonymous: 'Visitatore anonimo', authenticated: 'Utente autenticato', simulatePersona: 'Simula la persona',
+            signInNeeded: 'Accedi per continuare: la pagina è riservata agli utenti autenticati.', signIn: 'Accedi',
+            noAccessBefore: 'La persona ', noAccessAfter: ' non ha accesso a questa pagina.',
+            noRead: 'Nessuna table permission con read: la Web API risponderebbe 403.', ppFooter: 'sito Power Pages (SPA)'
+        },
+        en: {
+            yes: 'Yes', no: 'No', noRecords: 'No records.', noName: '(no name)', notRendered: 'Content not rendered yet in the prototype: ',
+            empty: '(empty)', record: 'Records', noActivity: 'No activities.', genText: 'Simulated generated content.',
+            simulation: 'Simulation', pcfControl: 'PCF control', genPage: 'Generative page', type: 'Type', typeNotRendered: 'not rendered yet.',
+            general: 'General', newRecord: 'New record: ', recordOne: 'record', records: 'records', keywordFilter: 'Filter by keyword',
+            standardPage: 'Standard page', table: 'table', standardNotModelled: 'standard page not modelled in config/entities/',
+            noDataset: 'no demo dataset', missingShell: 'mda-shell.js missing: copy it into app/ (appType model-driven).',
+            screenMissing: 'screen not found', pageMissing: 'page not found',
+            cmdNew: 'New', cmdDelete: 'Delete', cmdRefresh: 'Refresh', cmdEmailLink: 'Email a Link', cmdFlow: 'Flow',
+            cmdReport: 'Run Report', cmdExcel: 'Export to Excel', cmdSave: 'Save', cmdSaveClose: 'Save & Close',
+            cmdAssign: 'Assign', cmdSetDefault: 'Set as default',
+            noChanges: 'No changes to save.', recordCreated: 'Record created: ', changesSaved: 'Changes saved.',
+            reloaded: 'Record reloaded with the version from the other window.', saveFailed: 'Save failed', deleteFailed: 'Delete failed',
+            stale: 'This record was changed in another window: when you save you can reload it or overwrite it.',
+            goneBefore: 'The record ', goneAfter: ' no longer exists: it was deleted or the simulation was reset.',
+            prototype: 'Prototype', notSoftware: 'Not functional software.', syntheticData: 'Synthetic data, no connection to Dataverse.',
+            ppBanner: 'Simulated Power Pages site: synthetic data, personas and table permissions declared in YAML.',
+            anonymous: 'Anonymous visitor', authenticated: 'Authenticated user', simulatePersona: 'Simulate persona',
+            signInNeeded: 'Sign in to continue: this page is reserved to authenticated users.', signIn: 'Sign in',
+            noAccessBefore: 'The persona ', noAccessAfter: ' has no access to this page.',
+            noRead: 'No table permission with read: the Web API would return 403.', ppFooter: 'Power Pages site (SPA)'
+        }
+    };
+    if (!STRINGS[lang]) lang = 'it';
+    var T = STRINGS[lang];
+    // Shell e client della simulazione sono caricati prima: ricevono la lingua prima del primo render.
+    if (global.MdaShell && global.MdaShell.setLanguage) global.MdaShell.setLanguage(lang);
+    if (global.PocSim && global.PocSim.setLanguage) global.PocSim.setLanguage(lang);
+    if (global.document && document.documentElement) document.documentElement.lang = lang;
+
+    // `favicon` in config/index.yaml: URL o data URI, oppure { text, background, color } per un'icona SVG generata.
+    // Senza chiave: icona vuota, cosi il browser non richiede /favicon.ico (404 con npm run serve).
+    (function favicon() {
+        if (!global.document || !document.head || document.querySelector('link[rel~="icon"]')) return;
+        var f = cfg.favicon;
+        var href = !f ? 'data:,' : typeof f === 'string' ? f : 'data:image/svg+xml,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="' + esc(f.background || '#0f6cbd') + '"/>' +
+            '<text x="16" y="23" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="' + esc(f.color || '#ffffff') +
+            '" text-anchor="middle">' + esc(String(f.text || ((cfg.application && cfg.application.displayName) || 'P').charAt(0))) + '</text></svg>');
+        var link = document.createElement('link');
+        link.rel = 'icon';
+        link.href = href;
+        document.head.appendChild(link);
+    })();
     var G = {
         plus: '+', del: '✕', refresh: '↻', mail: '✉', flow: '⚡', chart: '▤',
         down: '⇩', more: '⋯', save: '✔', assign: '⇄', lock: '🔒',
@@ -95,15 +173,15 @@
         if (opts) { var o = find(opts, function (x) { return String(x.value) === String(v) || x.label === v; }); if (o) return o.label; }
         if (control === 'boolean' || typeof v === 'boolean') {
             var b = dv.boolean || {};
-            return v === true || v === 'true' || v === 1 ? (b.trueLabel || 'Sì') : (b.falseLabel || 'No');
+            return v === true || v === 'true' || v === 1 ? (b.trueLabel || T.yes) : (b.falseLabel || T.no);
         }
-        if (control === 'money' && typeof v === 'number') return v.toLocaleString('it-IT', { style: 'currency', currency: (f && f.currency) || 'EUR' });
-        if (typeof v === 'number') return v.toLocaleString('it-IT');
+        if (control === 'money' && typeof v === 'number') return v.toLocaleString(locale, { style: 'currency', currency: (f && f.currency) || cfg.currency || 'EUR' });
+        if (typeof v === 'number') return v.toLocaleString(locale);
         if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) {
             var d = new Date(v);
             if (!isNaN(d)) return /T\d{2}:\d{2}/.test(v) && dv.format !== 'DateOnly'
-                ? d.toLocaleDateString('it-IT') + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
-                : d.toLocaleDateString('it-IT');
+                ? d.toLocaleDateString(locale) + ' ' + d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+                : d.toLocaleDateString(locale, /T\d{2}:\d{2}/.test(v) ? undefined : { timeZone: 'UTC' });
         }
         var ref = refIndex[String(v)];
         if (ref && (control === 'lookup' || (ref.ds !== ownDs && /id$|_ref$|^.*_(account|contact|cliente|customer)/.test(fieldKeys(f || {})[0] || '')))) return recordLabel(ref.ds, ref.record);
@@ -181,8 +259,8 @@
             }).join('') + '</select>';
         } else if (f.control === 'boolean' || typeof v === 'boolean') {
             var b = (f.dataverse && f.dataverse.boolean) || {};
-            input = '<select' + attrs + '><option value=""></option><option value="true"' + (v === true ? ' selected' : '') + '>' + esc(b.trueLabel || 'Sì') + '</option>' +
-                '<option value="false"' + (v === false ? ' selected' : '') + '>' + esc(b.falseLabel || 'No') + '</option></select>';
+            input = '<select' + attrs + '><option value=""></option><option value="true"' + (v === true ? ' selected' : '') + '>' + esc(b.trueLabel || T.yes) + '</option>' +
+                '<option value="false"' + (v === false ? ' selected' : '') + '>' + esc(b.falseLabel || T.no) + '</option></select>';
         } else if (f.control === 'lookup' && lookupDataset(f, v)) {
             var lds = lookupDataset(f, v);
             var lkf = keyField(lds);
@@ -234,7 +312,7 @@
         return metaCache[ds];
     }
     function table(rows, cols, ds, target, meta) {
-        if (!rows.length) return '<div class="grid-empty">Nessun record.</div>';
+        if (!rows.length) return '<div class="grid-empty">' + esc(T.noRecords) + '</div>';
         var kf = keyField(ds);
         var head = '<tr><th class="sel"><span class="checkbox"></span></th>' + cols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('') + '</tr>';
         var body = rows.map(function (r) {
@@ -243,7 +321,7 @@
                 var v = fmt(r[c.key], meta[c.key] || c.field, ds);
                 var num = typeof r[c.key] === 'number' && !options(meta[c.key] || c.field);
                 return i === 0 && target
-                    ? '<td class="primary"><a href="#">' + esc(v || '(senza nome)') + '</a></td>'
+                    ? '<td class="primary"><a href="#">' + esc(v || T.noName) + '</a></td>'
                     : '<td' + (num ? ' class="num"' : '') + '>' + esc(v) + '</td>';
             }).join('') + '</tr>';
         }).join('');
@@ -264,7 +342,7 @@
         });
     }
     function notRendered(what) {
-        return '<div class="grid-surface"><div class="grid-empty">Contenuto non ancora reso nel prototipo: ' + what + '</div></div>';
+        return '<div class="grid-surface"><div class="grid-empty">' + esc(T.notRendered) + what + '</div></div>';
     }
 
     // --- componenti -------------------------------------------------------------------
@@ -279,17 +357,89 @@
             requirements: use.requirements || d.requirements
         };
     }
+    // Filtri e ordinamenti dichiarati nei YAML: viste (entity.filter / entity.sort) e componenti
+    // (bindings.filter / bindings.sort). `filter` accetta:
+    //   - un oggetto { campo: valore } (uguaglianza; un array come valore vale "in");
+    //   - una stringa o una lista di condizioni in AND, con la sintassi delle condizioni FetchXML/OData semplificate:
+    //     "campo eq|ne|gt|ge|lt|le valore", "campo in [a, b]", "campo not-in [a, b]", "campo null", "campo not-null".
+    // `sort`: "campo [asc|desc]" oppure una lista; i valori vuoti vanno in fondo. Senza chiavi: tutti i record, ordine del dataset.
+    var CONDITION = /^\s*(\S+)\s+(eq|ne|gt|ge|lt|le|in|not-in|null|not-null)\b\s*(.*)$/;
+    function literal(s) {
+        s = String(s).trim().replace(/^['"]|['"]$/g, '');
+        if (/^(true|false)$/i.test(s)) return s.toLowerCase() === 'true';
+        return s;
+    }
+    function listOf(s) { return String(s).replace(/^\s*\[|\]\s*$/g, '').split(',').map(literal); }
+    function isBlank(v) { return v === undefined || v === null || v === ''; }
+    function compare(a, b) {
+        var na = Number(a), nb = Number(b);
+        if (typeof a !== 'boolean' && typeof b !== 'boolean' && String(a).trim() !== '' && String(b).trim() !== '' && !isNaN(na) && !isNaN(nb)) return na - nb;
+        return String(a).localeCompare(String(b));
+    }
+    function condition(c) {
+        if (c && typeof c === 'object' && !Array.isArray(c)) return matcher(c);
+        var m = CONDITION.exec(String(c));
+        if (!m) { console.warn('Filtro non riconosciuto, ignorato: ' + c); return function () { return true; }; }
+        var f = m[1], op = m[2], arg = m[3];
+        var value = literal(arg);
+        var list = /in$/.test(op) ? listOf(arg) : null;
+        return function (r) {
+            var v = r[f];
+            switch (op) {
+                case 'eq': return String(v) === String(value);
+                case 'ne': return String(v) !== String(value);
+                case 'gt': return !isBlank(v) && compare(v, value) > 0;
+                case 'ge': return !isBlank(v) && compare(v, value) >= 0;
+                case 'lt': return !isBlank(v) && compare(v, value) < 0;
+                case 'le': return !isBlank(v) && compare(v, value) <= 0;
+                case 'in': return list.some(function (x) { return String(x) === String(v); });
+                case 'not-in': return !list.some(function (x) { return String(x) === String(v); });
+                case 'null': return isBlank(v);
+                default: return !isBlank(v);
+            }
+        };
+    }
+    function matcher(filter) {
+        if (!filter) return function () { return true; };
+        if (typeof filter === 'string' || Array.isArray(filter)) {
+            var tests = [].concat(filter).map(condition);
+            return function (r) { return tests.every(function (t) { return t(r); }); };
+        }
+        var keys = Object.keys(filter);
+        return function (r) {
+            return keys.every(function (k) {
+                var want = filter[k];
+                return Array.isArray(want) ? want.some(function (x) { return String(r[k]) === String(x); }) : String(r[k]) === String(want);
+            });
+        };
+    }
+    function sortRows(rows, sort) {
+        if (!sort) return rows;
+        var keys = [].concat(sort).map(function (s) {
+            if (s && typeof s === 'object') return { field: s.field, desc: /^desc/i.test(s.direction || s.dir || '') || s.desc === true };
+            var p = String(s).trim().split(/\s+/);
+            return { field: p[0], desc: /^desc/i.test(p[1] || '') };
+        });
+        return rows.slice().sort(function (x, y) {
+            for (var i = 0; i < keys.length; i++) {
+                var a = x[keys[i].field], b = y[keys[i].field];
+                if (isBlank(a) || isBlank(b)) { if (isBlank(a) !== isBlank(b)) return isBlank(a) ? 1 : -1; continue; }
+                var c = compare(a, b);
+                if (c) return keys[i].desc ? -c : c;
+            }
+            return 0;
+        });
+    }
+    // Righe della griglia principale di una vista o lista: dataset filtrato e ordinato come dichiarato nell'entita.
+    function viewRows(ent) { return sortRows(records(ent.dataset).filter(matcher(ent.filter)), ent.sort); }
+    function count(n) { return Number(n).toLocaleString(locale); }
     function scoped(b, ctx) {
         var rows = records(b.dataset);
         if (b.relatedField && ctx.key !== undefined && ctx.key !== null) {
             rows = rows.filter(function (r) { return String(r[b.relatedField]) === String(ctx.key); });
         }
-        if (b.filter) {
-            rows = rows.filter(function (r) {
-                return Object.keys(b.filter).every(function (k) { return String(r[k]) === String(b.filter[k]); });
-            });
-        }
-        return rows;
+        if (b.filter) rows = rows.filter(matcher(b.filter));
+        return sortRows(rows, b.sort);
     }
     function tiles(items) {
         return '<div class="poc-kpis">' + items.map(function (t) {
@@ -306,16 +456,19 @@
                 var counts = {};
                 var order = [];
                 rows.forEach(function (r) {
-                    var label = fmt(r[b.groupBy], meta[b.groupBy], b.dataset) || '(vuoto)';
+                    var label = fmt(r[b.groupBy], meta[b.groupBy], b.dataset) || T.empty;
                     if (!(label in counts)) { counts[label] = 0; order.push(label); }
                     counts[label]++;
                 });
-                return tiles(order.map(function (l) { return { label: l, value: counts[l] }; }));
+                // Choice: i riquadri seguono l'ordine delle opzioni, cosi non cambiano posto dopo una modifica.
+                var rank = (options(meta[b.groupBy]) || []).map(function (o) { return o.label; });
+                if (rank.length) order.sort(function (x, y) { var i = rank.indexOf(x), j = rank.indexOf(y); return (i < 0 ? rank.length : i) - (j < 0 ? rank.length : j); });
+                return tiles(order.map(function (l) { return { label: l, value: count(counts[l]) }; }));
             }
-            var items = [{ label: (data[b.dataset] && data[b.dataset].displayName) || 'Record', value: rows.length }];
+            var items = [{ label: b.countLabel || (data[b.dataset] && data[b.dataset].displayName) || T.record, value: count(rows.length) }];
             if (b.sumField) {
                 var total = rows.reduce(function (n, r) { return n + (Number(r[b.sumField]) || 0); }, 0);
-                items.push({ label: b.sumLabel || humanize(b.sumField), value: total.toLocaleString('it-IT') });
+                items.push({ label: b.sumLabel || humanize(b.sumField), value: total.toLocaleString(locale) });
             }
             return tiles(items);
         },
@@ -328,7 +481,7 @@
         timeline: function (c, ctx) {
             var b = c.bindings || {};
             var rows = scoped(b, ctx).slice().sort(function (x, y) { return String(y[b.dateField] || '').localeCompare(String(x[b.dateField] || '')); });
-            if (!rows.length) return '<div class="grid-empty">Nessuna attività.</div>';
+            if (!rows.length) return '<div class="grid-empty">' + esc(T.noActivity) + '</div>';
             return '<ol class="poc-timeline">' + rows.map(function (r) {
                 return '<li><span class="when">' + esc(fmt(r[b.dateField])) + '</span><b>' + esc(r[b.titleField || primaryField(b.dataset)]) + '</b>' +
                     (b.textField && r[b.textField] ? '<span class="text">' + esc(r[b.textField]) + '</span>' : '') + '</li>';
@@ -349,10 +502,10 @@
             if (b.dataset) {
                 var rows = scoped(b, ctx);
                 var meta = metaForDataset(b.dataset);
-                html += tiles([{ label: (data[b.dataset] && data[b.dataset].displayName) || 'Record', value: rows.length }]) +
+                html += tiles([{ label: b.countLabel || (data[b.dataset] && data[b.dataset].displayName) || T.record, value: count(rows.length) }]) +
                     table(rows.slice(0, b.limit || 5), columns(b.fields, b.dataset, meta), b.dataset, b.targetForm || null, meta);
             }
-            return html || '<p class="poc-gen-text">' + esc((c.simulation && c.simulation.note) || 'Contenuto generato simulato.') + '</p>';
+            return html || '<p class="poc-gen-text">' + esc((c.simulation && c.simulation.note) || T.genText) + '</p>';
         },
         pcf: function (c, ctx) {
             var b = c.bindings || {};
@@ -373,13 +526,13 @@
     };
     function renderComponent(c, ctx) {
         if (!c || !c.type) return '';
-        var helpers = { esc: esc, records: records, scoped: scoped, fmt: fmt, table: table, tiles: tiles, columns: columns };
+        var helpers = { esc: esc, records: records, scoped: scoped, fmt: fmt, table: table, tiles: tiles, columns: columns, matcher: matcher, sortRows: sortRows, locale: locale, lang: lang, strings: T };
         var fn = custom[c.type] || renderers[c.type];
-        var inner = fn ? fn(c, ctx, helpers) : '<div class="grid-empty">Tipo ' + esc(c.type) + ' non ancora reso.</div>';
+        var inner = fn ? fn(c, ctx, helpers) : '<div class="grid-empty">' + esc(T.type) + ' ' + esc(c.type) + ' ' + esc(T.typeNotRendered) + '</div>';
         if (c.type === 'generative-page' || c.type === 'pcf') {
             var sim = c.simulation || {};
-            return '<div class="sim-frame poc-comp" data-component="' + esc(c.logicalName) + '"><div class="sim-head"><span class="badge sim">Simulazione</span>' +
-                '<strong>' + (c.type === 'pcf' ? 'Controllo PCF' : 'Generative page') + '</strong><span>' + esc(c.displayName) + '</span>' +
+            return '<div class="sim-frame poc-comp" data-component="' + esc(c.logicalName) + '"><div class="sim-head"><span class="badge sim">' + esc(T.simulation) + '</span>' +
+                '<strong>' + esc(c.type === 'pcf' ? T.pcfControl : T.genPage) + '</strong><span>' + esc(c.displayName) + '</span>' +
                 (sim.hostApp ? '<span class="sim-host">' + esc(sim.hostApp) + '</span>' : '') + '<span class="grow"></span>' + reqs(c.requirements) + '</div>' +
                 '<div class="sim-body">' + (sim.note ? '<div class="sim-note">' + esc(sim.note) + '</div>' : '') + inner + '</div></div>';
         }
@@ -399,7 +552,7 @@
             '<div class="card-body">' + html + '</div></section>';
     }
     function formTabs(doc) {
-        return doc.tabs && doc.tabs.length ? doc.tabs : [{ logicalName: '_main', displayName: 'Generale' }];
+        return doc.tabs && doc.tabs.length ? doc.tabs : [{ logicalName: '_main', displayName: T.general }];
     }
     function sectionsOfTab(doc, tabs, tabName) {
         return (doc.sections || []).filter(function (s) {
@@ -448,7 +601,7 @@
     // ===========================================================================
     function startModelDriven(root) {
         var MS = global.MdaShell;
-        if (!MS) { root.innerHTML = '<p>mda-shell.js mancante: copiarlo in app/ (appType model-driven).</p>'; return; }
+        if (!MS) { root.innerHTML = '<p>' + esc(T.missingShell) + '</p>'; return; }
         var firstAppNav = find(cfg.modelDrivenApps, function (a) { return a.navigation && a.navigation.areas; });
         if (!cfg.navigation || !cfg.navigation.areas) cfg.navigation = firstAppNav ? firstAppNav.navigation : { areas: [] };
         var navObjects = {};
@@ -466,6 +619,7 @@
 
         var state = MS.createState(cfg);
         state.formTab = {};
+        state.origin = {};   // 'form|chiave' -> { screen, key } della schermata da cui e stato aperto (breadcrumb)
         function navCfg() {
             var app = find(cfg.modelDrivenApps, function (a) { return a.logicalName === state.appLogicalName; });
             return app && app.navigation && app.navigation !== 'current' ? Object.assign({}, cfg, { navigation: app.navigation }) : cfg;
@@ -489,25 +643,35 @@
             var ent = doc.entity;
             var ds = ent.dataset;
             var meta = metaForDataset(ds);
-            var rows = records(ds);
+            var rows = viewRows(ent);
             var grid = data[ds]
                 ? '<div class="grid-surface">' + table(rows, columns(ent.columns, ds, meta, ent.primaryColumn), ds, ent.targetForm || null, meta) + MS.gridFooter(rows.length) + '</div>'
-                : notRendered('nessun dataset demo "' + esc(ds) + '"');
+                : notRendered(esc(T.noDataset) + ' "' + esc(ds) + '"');
             var editable = simOn() && data[ds] && ent.targetForm;
-            return MS.commandBar([{ label: 'Nuovo', glyph: G.plus, action: editable ? 'new' : null, target: ent.targetForm }, { label: 'Elimina', glyph: G.del }, '|',
-                { label: 'Aggiorna', glyph: G.refresh, action: simOn() ? 'refresh' : null },
-                { label: 'Invia collegamento', glyph: G.mail }, '|', { label: 'Flusso', glyph: G.flow }, { label: 'Esegui report', glyph: G.chart },
-                { label: 'Esporta in Excel', glyph: G.down }, { label: '', glyph: G.more }]) +
+            return MS.commandBar([{ label: T.cmdNew, glyph: G.plus, action: editable ? 'new' : null, target: ent.targetForm }, { label: T.cmdDelete, glyph: G.del }, '|',
+                { label: T.cmdRefresh, glyph: G.refresh, action: simOn() ? 'refresh' : null },
+                { label: T.cmdEmailLink, glyph: G.mail }, '|', { label: T.cmdFlow, glyph: G.flow }, { label: T.cmdReport, glyph: G.chart },
+                { label: T.cmdExcel, glyph: G.down }, { label: '', glyph: G.more }]) +
                 '<div class="page-head"><div class="titles"><h1>' + esc(ent.viewName || ent.displayName) + ' <span class="chev">' + G.chevron + '</span></h1>' +
-                '<div class="sub">' + rows.length + ' record</div></div><span class="grow"></span><div class="view-search">' + G.search + ' Filtra per parola chiave</div></div>' +
+                '<div class="sub">' + count(rows.length) + ' ' + esc(rows.length === 1 ? T.recordOne : T.records) + '</div></div><span class="grow"></span><div class="view-search">' + G.search + ' ' + esc(T.keywordFilter) + '</div></div>' +
                 '<div class="page-body">' + (doc.sections || []).map(function (s) { return renderSection(s, { screen: ln, record: null, key: null, ds: ds }); }).join('') + grid + '</div>';
+        }
+        // Breadcrumb del modulo: schermata (o record) da cui e stato aperto; in mancanza, la prima vista che lo usa come targetForm.
+        function crumb(tab) {
+            var origin = state.origin[tab.screen + '|' + tab.key];
+            if (origin && (entities[origin.screen] || navObjects[origin.screen])) {
+                return origin.key !== null && origin.key !== undefined
+                    ? '<a data-open="' + esc(origin.screen) + '" data-key="' + esc(origin.key) + '" data-crumb="1">' + esc(titleForTab(origin)) + '</a> › '
+                    : '<a data-nav="' + esc(origin.screen) + '">' + esc(screenTitle(origin.screen)) + '</a> › ';
+            }
+            var view = viewForForm(tab.screen);
+            return view ? '<a data-nav="' + esc(view) + '">' + esc(entities[view].entity.displayName) + '</a> › ' : '';
         }
         function formScreen(tab) {
             var doc = entities[tab.screen];
             var ent = doc.entity;
             var isNew = tab.key === NEW_KEY;
             var ctx = isNew ? { ds: datasetForScreen(tab.screen), record: null, key: null, screen: tab.screen } : recordFor(tab.screen, tab.key);
-            var view = viewForForm(tab.screen);
             var tabs = formTabs(doc);
             var tabKey = tab.screen + '|' + tab.key;
             var active = state.formTab[tabKey] || tabs[0].logicalName;
@@ -518,17 +682,17 @@
             var msg = simMsg[tabKey];
             var stale = edit && !isNew && draft && Object.keys(draft.values).length && draft.rev !== global.PocSim.revOf(ctx.ds, ctx.key);
             var bars = (msg ? '<div class="message-bar ' + esc(msg.level) + '" style="margin-top:12px" data-sim-message>' + esc(msg.text) + '</div>' : '') +
-                (stale ? '<div class="message-bar warning" style="margin-top:12px">Il record è stato modificato in un\'altra finestra: al salvataggio potrai ricaricarlo o sovrascriverlo.</div>' : '');
-            return MS.commandBar([{ label: 'Salva', glyph: G.save, action: edit ? 'save' : null }, { label: 'Salva e chiudi', action: edit ? 'save-close' : null },
-                { label: 'Nuovo', glyph: G.plus, action: edit ? 'new' : null, target: tab.screen }, '|',
-                { label: 'Aggiorna', glyph: G.refresh, action: simOn() ? 'refresh' : null }, { label: 'Assegna', glyph: G.assign },
-                { label: 'Elimina', glyph: G.del, action: edit && !isNew ? 'delete' : null }, '|', { label: 'Flusso', glyph: G.flow }]) +
+                (stale ? '<div class="message-bar warning" style="margin-top:12px">' + esc(T.stale) + '</div>' : '');
+            return MS.commandBar([{ label: T.cmdSave, glyph: G.save, action: edit ? 'save' : null }, { label: T.cmdSaveClose, action: edit ? 'save-close' : null },
+                { label: T.cmdNew, glyph: G.plus, action: edit ? 'new' : null, target: tab.screen }, '|',
+                { label: T.cmdRefresh, glyph: G.refresh, action: simOn() ? 'refresh' : null }, { label: T.cmdAssign, glyph: G.assign },
+                { label: T.cmdDelete, glyph: G.del, action: edit && !isNew ? 'delete' : null }, '|', { label: T.cmdFlow, glyph: G.flow }]) +
                 bars +
                 (simOn() && !isNew && tab.key !== null && tab.key !== undefined && !ctx.record
-                    ? '<div class="message-bar warning" style="margin-top:12px" data-sim-message>Il record ' + esc(tab.key) + ' non esiste più: è stato eliminato o la simulazione è stata ripristinata.</div>'
+                    ? '<div class="message-bar warning" style="margin-top:12px" data-sim-message>' + esc(T.goneBefore) + esc(tab.key) + esc(T.goneAfter) + '</div>'
                     : '') +
-                '<div class="form-head"><div class="crumb">' + (view ? '<a data-nav="' + esc(view) + '">' + esc(entities[view].entity.displayName) + '</a> › ' : '') + esc(ent.displayName) + '</div>' +
-                '<div class="row"><h1>' + esc(ctx.record ? recordLabel(ctx.ds, ctx.record) : 'Nuovo record: ' + ent.displayName) + '</h1>' +
+                '<div class="form-head"><div class="crumb">' + crumb(tab) + esc(ent.displayName) + '</div>' +
+                '<div class="row"><h1>' + esc(ctx.record ? recordLabel(ctx.ds, ctx.record) : T.newRecord + ent.displayName) + '</h1>' +
                 '<div class="head-fields">' + headerFields(doc, ctx) + '</div></div>' +
                 '<div class="form-tabs">' + tabs.map(function (t) {
                     return '<button class="' + (t.logicalName === active ? 'active' : '') + '" data-form-tab="' + esc(t.logicalName) + '" data-tab-key="' + esc(tabKey) + '">' + esc(t.displayName) + '</button>';
@@ -538,15 +702,15 @@
         }
         function dashboardScreen(ln) {
             var doc = entities[ln];
-            return MS.commandBar([{ label: 'Aggiorna', glyph: G.refresh }, { label: 'Imposta come predefinito' }]) +
+            return MS.commandBar([{ label: T.cmdRefresh, glyph: G.refresh }, { label: T.cmdSetDefault }]) +
                 '<div class="page-head"><div class="titles"><h1>' + esc(doc.entity.displayName) + '</h1></div></div>' +
                 '<div class="page-body">' + (doc.sections || []).map(function (s) { return renderSection(s, { screen: ln, record: null, key: null }); }).join('') + '</div>';
         }
         function standardScreen(ln) {
             var item = navObjects[ln] || { displayName: ln };
-            return '<div class="page-head"><div class="titles"><h1>' + esc(item.displayName) + '</h1><div class="sub">Pagina standard' +
-                (item.table ? ' · tabella <code>' + esc(item.table) + '</code>' : '') + '</div></div></div>' +
-                '<div class="page-body">' + notRendered('pagina standard non modellata in config/entities/') + '</div>';
+            return '<div class="page-head"><div class="titles"><h1>' + esc(item.displayName) + '</h1><div class="sub">' + esc(T.standardPage) +
+                (item.table ? ' · ' + esc(T.table) + ' <code>' + esc(item.table) + '</code>' : '') + '</div></div></div>' +
+                '<div class="page-body">' + notRendered(esc(T.standardNotModelled)) + '</div>';
         }
         function screen(tab) {
             if (!entities[tab.screen]) return standardScreen(tab.screen);
@@ -602,7 +766,7 @@
             var view = viewForForm(tab.screen);
             if (!Object.keys(values).length) {
                 if (close && view) state.tabs[state.active] = { screen: view, key: null };
-                else simMsg[key] = { level: 'info', text: 'Nessuna modifica da salvare.' };
+                else simMsg[key] = { level: 'info', text: T.noChanges };
                 render();
                 return;
             }
@@ -617,7 +781,7 @@
                 if (close && view) state.tabs[state.active] = { screen: view, key: null };
                 else {
                     state.tabs[state.active] = { screen: tab.screen, key: newKey };
-                    simMsg[tab.screen + '|' + newKey] = { level: 'success', text: isNew ? 'Record creato: ' + newKey + '.' : 'Modifiche salvate.' };
+                    simMsg[tab.screen + '|' + newKey] = { level: 'success', text: isNew ? T.recordCreated + newKey + '.' : T.changesSaved };
                 }
                 state.recent = state.recent.filter(function (r) { return r.key !== NEW_KEY; });
                 applySimData({ type: 'change', dataset: ds, key: newKey });
@@ -625,13 +789,13 @@
                 saving = false;
                 if (err.status === 409 && !isNew && err.body && err.body.error === 'conflict') {
                     return global.PocSim.resolveConflict(ds, err).then(function (choice) {
-                        if (choice === 'reload') { delete drafts[key]; simMsg[key] = { level: 'info', text: 'Record ricaricato con la versione dell\'altra finestra.' }; applySimData(); return; }
+                        if (choice === 'reload') { delete drafts[key]; simMsg[key] = { level: 'info', text: T.reloaded }; applySimData(); return; }
                         drafts[key].rev = global.PocSim.revOf(ds, tab.key);
                         save(close);
                     });
                 }
                 var details = err.body && err.body.details ? ': ' + err.body.details.join('; ') : '';
-                simMsg[key] = { level: 'error', text: (err.message || 'Salvataggio non riuscito') + details };
+                simMsg[key] = { level: 'error', text: (err.message || T.saveFailed) + details };
                 render();
             });
         }
@@ -652,7 +816,7 @@
                     applySimData({ type: 'change', dataset: ds, key: tab.key, op: 'delete' });
                 }).catch(function (err) {
                     var details = err.body && err.body.usedBy ? ': ' + err.body.usedBy.join(', ') : '';
-                    simMsg[key] = { level: 'error', text: (err.message || 'Eliminazione non riuscita') + details };
+                    simMsg[key] = { level: 'error', text: (err.message || T.deleteFailed) + details };
                     render();
                 });
                 return;
@@ -673,6 +837,14 @@
             var formTab = event.target.closest('[data-form-tab]');
             if (formTab) { state.formTab[formTab.getAttribute('data-tab-key')] = formTab.getAttribute('data-form-tab'); render(); return; }
             if (event.target.closest('a[href="#"]') && !event.target.closest('[data-open]')) event.preventDefault();
+            // Ricorda da dove si apre un record (vista, dashboard o altro record) per il breadcrumb del modulo.
+            // Non per i link del breadcrumb stesso, ne per Recenti/Aggiunti della site map.
+            var opener = event.target.closest('[data-open]');
+            if (opener && !opener.hasAttribute('data-crumb') && !opener.closest('.sitemap') && !event.target.closest('[data-pin]')) {
+                var cur = MS.activeTab(state);
+                var dest = opener.getAttribute('data-open') + '|' + opener.getAttribute('data-key');
+                if (cur && cur.screen + '|' + cur.key !== dest) state.origin[dest] = { screen: cur.screen, key: cur.key };
+            }
             MS.handleShellClick(event, state, cfg, render);
         });
         MS.enableSitemapResize(state);
@@ -694,9 +866,9 @@
             var ent = doc.entity;
             var meta = metaForDataset(ent.dataset);
             var grid = data[ent.dataset]
-                ? '<div class="ca-surface">' + table(records(ent.dataset), columns(ent.columns, ent.dataset, meta, ent.primaryColumn), ent.dataset, ent.targetForm || null, meta) + '</div>'
-                : notRendered('nessun dataset demo "' + esc(ent.dataset) + '"');
-            return '<div class="ca-head"><h1>' + esc(ent.displayName) + '</h1><span class="grow"></span><button class="ca-btn primary">' + G.plus + ' Nuovo</button></div>' +
+                ? '<div class="ca-surface">' + table(viewRows(ent), columns(ent.columns, ent.dataset, meta, ent.primaryColumn), ent.dataset, ent.targetForm || null, meta) + '</div>'
+                : notRendered(esc(T.noDataset) + ' "' + esc(ent.dataset) + '"');
+            return '<div class="ca-head"><h1>' + esc(ent.displayName) + '</h1><span class="grow"></span><button class="ca-btn primary">' + G.plus + ' ' + esc(T.cmdNew) + '</button></div>' +
                 (doc.sections || []).map(function (s) { return renderSection(s, { screen: ln, record: null, key: null, ds: ent.dataset }); }).join('') + grid;
         }
         function detailScreen(ln, key) {
@@ -707,7 +879,7 @@
             var active = state.formTab[tabKey] || tabs[0].logicalName;
             var back = targets[ln];
             return '<div class="ca-head">' + (back ? '<button class="ca-btn" data-nav="' + esc(back) + '">' + G.back + ' ' + esc(entities[back].entity.displayName) + '</button>' : '') +
-                '<h1>' + esc(ctx.record ? recordLabel(ctx.ds, ctx.record) : doc.entity.displayName) + '</h1><span class="grow"></span><button class="ca-btn primary">' + G.save + ' Salva</button></div>' +
+                '<h1>' + esc(ctx.record ? recordLabel(ctx.ds, ctx.record) : doc.entity.displayName) + '</h1><span class="grow"></span><button class="ca-btn primary">' + G.save + ' ' + esc(T.cmdSave) + '</button></div>' +
                 '<div class="ca-header-fields">' + headerFields(doc, ctx) + '</div>' +
                 '<div class="form-tabs">' + tabs.map(function (t) {
                     return '<button class="' + (t.logicalName === active ? 'active' : '') + '" data-form-tab="' + esc(t.logicalName) + '" data-tab-key="' + esc(tabKey) + '">' + esc(t.displayName) + '</button>';
@@ -716,7 +888,7 @@
         }
         function screen() {
             var doc = entities[state.screen];
-            if (!doc) return notRendered('schermata "' + esc(state.screen) + '" inesistente');
+            if (!doc) return notRendered(esc(T.screenMissing) + ': "' + esc(state.screen) + '"');
             if (targets[state.screen] || state.key !== null) return detailScreen(state.screen, state.key);
             if (doc.entity.dataset) return listScreen(state.screen);
             return '<div class="ca-head"><h1>' + esc(doc.entity.displayName) + '</h1></div>' +
@@ -726,7 +898,7 @@
             var current = targets[state.screen] || state.screen;
             root.innerHTML = '<div class="ca-app"><header class="ca-top"><span class="ca-logo"></span><span class="ca-name">' + esc(app.displayName) + '</span>' +
                 '<span class="grow"></span><span class="ca-user">' + esc((cfg.demoUser && cfg.demoUser.initials) || 'DU') + '</span></header>' +
-                (cfg.showPrototypeBanner === false ? '' : '<div class="ca-banner"><span class="badge sim">Prototipo</span> <strong>Non è software funzionante.</strong> Dati sintetici, nessuna connessione a Dataverse.</div>') +
+                (cfg.showPrototypeBanner === false ? '' : '<div class="ca-banner"><span class="badge sim">' + esc(T.prototype) + '</span> <strong>' + esc(T.notSoftware) + '</strong> ' + esc(T.syntheticData) + '</div>') +
                 '<div class="ca-body"><nav class="ca-nav">' + navList.map(function (ln) {
                     return entities[ln] ? '<button class="ca-nav-item' + (ln === current ? ' active' : '') + '" data-nav="' + esc(ln) + '">' + esc(entities[ln].entity.displayName) + '</button>' : '';
                 }).join('') + '</nav><main class="ca-main">' + screen() + '</main></div></div>';
@@ -757,7 +929,7 @@
         var targets = {};
         Object.keys(entities).forEach(function (ln) { var t = entities[ln].entity && entities[ln].entity.targetForm; if (t) targets[t] = ln; });
         var navList = pp.navigation || (cfg.entities || []).map(function (e) { return e.logicalName; }).filter(function (ln) { return !targets[ln]; });
-        var personas = [{ logicalName: 'anonymous', displayName: 'Visitatore anonimo' }, { logicalName: 'authenticated', displayName: 'Utente autenticato' }]
+        var personas = [{ logicalName: 'anonymous', displayName: T.anonymous }, { logicalName: 'authenticated', displayName: T.authenticated }]
             .concat((pp.webRoles || []).map(function (r) { return { logicalName: r.logicalName, displayName: r.displayName }; }));
         var signedIn = pp.demoPersona && pp.demoPersona !== 'anonymous' ? pp.demoPersona : (personas[2] || personas[1]).logicalName;
         var state = { screen: (cfg.demoPath && cfg.demoPath[0]) || navList[0], key: null, formTab: {}, persona: pp.demoPersona || signedIn, personaMenu: false };
@@ -789,17 +961,17 @@
         }
         function denied(ln) {
             return '<div class="pp-denied"><h1>' + esc(entities[ln].entity.displayName) + '</h1><p>' +
-                (state.persona === 'anonymous' ? 'Accedi per continuare: la pagina è riservata agli utenti autenticati.' : 'La persona ' + esc(personaName(state.persona)) + ' non ha accesso a questa pagina.') + '</p>' +
-                (state.persona === 'anonymous' ? '<button class="ca-btn primary" data-persona-signin="1">Accedi</button>' : '') + '</div>';
+                (state.persona === 'anonymous' ? esc(T.signInNeeded) : esc(T.noAccessBefore) + esc(personaName(state.persona)) + esc(T.noAccessAfter)) + '</p>' +
+                (state.persona === 'anonymous' ? '<button class="ca-btn primary" data-persona-signin="1">' + esc(T.signIn) + '</button>' : '') + '</div>';
         }
         function listScreen(ln) {
             var ent = entities[ln].entity;
             var meta = metaForDataset(ent.dataset);
-            var grid = !data[ent.dataset] ? notRendered('nessun dataset demo "' + esc(ent.dataset) + '"')
-                : can(ln, 'read') ? '<div class="ca-surface">' + table(records(ent.dataset), columns(ent.columns, ent.dataset, meta, ent.primaryColumn), ent.dataset, ent.targetForm || null, meta) + '</div>'
-                    : '<div class="ca-surface"><div class="grid-empty">Nessuna table permission con read: la Web API risponderebbe 403.</div></div>';
+            var grid = !data[ent.dataset] ? notRendered(esc(T.noDataset) + ' "' + esc(ent.dataset) + '"')
+                : can(ln, 'read') ? '<div class="ca-surface">' + table(viewRows(ent), columns(ent.columns, ent.dataset, meta, ent.primaryColumn), ent.dataset, ent.targetForm || null, meta) + '</div>'
+                    : '<div class="ca-surface"><div class="grid-empty">' + esc(T.noRead) + '</div></div>';
             return '<div class="ca-head"><h1>' + esc(ent.displayName) + '</h1><span class="grow"></span>' +
-                (can(ln, 'create') ? '<button class="ca-btn primary">' + G.plus + ' Nuovo</button>' : '') + '</div>' +
+                (can(ln, 'create') ? '<button class="ca-btn primary">' + G.plus + ' ' + esc(T.cmdNew) + '</button>' : '') + '</div>' +
                 '<div class="pp-perms">' + permChips(ln) + '</div>' +
                 (entities[ln].sections || []).map(function (s) { return renderSection(s, { screen: ln, record: null, key: null, ds: ent.dataset }); }).join('') + grid;
         }
@@ -812,7 +984,7 @@
             var back = targets[ln];
             return '<div class="ca-head">' + (back ? '<button class="ca-btn" data-nav="' + esc(back) + '">' + G.back + ' ' + esc(entities[back].entity.displayName) + '</button>' : '') +
                 '<h1>' + esc(ctx.record ? recordLabel(ctx.ds, ctx.record) : doc.entity.displayName) + '</h1><span class="grow"></span>' +
-                (can(ln, 'write') ? '<button class="ca-btn primary">' + G.save + ' Salva</button>' : '') + '</div>' +
+                (can(ln, 'write') ? '<button class="ca-btn primary">' + G.save + ' ' + esc(T.cmdSave) + '</button>' : '') + '</div>' +
                 '<div class="pp-perms">' + permChips(ln) + '</div>' +
                 '<div class="ca-header-fields">' + headerFields(doc, ctx) + '</div>' +
                 '<div class="form-tabs">' + tabs.map(function (t) {
@@ -822,7 +994,7 @@
         }
         function screen() {
             var doc = entities[state.screen];
-            if (!doc) return notRendered('pagina "' + esc(state.screen) + '" inesistente');
+            if (!doc) return notRendered(esc(T.pageMissing) + ': "' + esc(state.screen) + '"');
             if (!canSee(state.screen)) return denied(state.screen);
             if (targets[state.screen] || state.key !== null) return detailScreen(state.screen, state.key);
             if (doc.entity.dataset) return listScreen(state.screen);
@@ -837,11 +1009,11 @@
                     return entities[ln] ? '<button class="pp-nav-item' + (ln === current ? ' active' : '') + '" data-nav="' + esc(ln) + '">' + esc(entities[ln].entity.displayName) + '</button>' : '';
                 }).join('') + '</nav><span class="grow"></span>' +
                 '<span class="pp-persona-anchor"><button class="pp-persona" data-persona-menu="1">' + esc(personaName(state.persona)) + ' ' + G.chevron + '</button>' +
-                (state.personaMenu ? '<div class="pp-menu"><div class="pp-menu-label">Simula la persona</div>' + personas.map(function (p) {
+                (state.personaMenu ? '<div class="pp-menu"><div class="pp-menu-label">' + esc(T.simulatePersona) + '</div>' + personas.map(function (p) {
                     return '<button class="' + (p.logicalName === state.persona ? 'active' : '') + '" data-persona-select="' + esc(p.logicalName) + '">' + esc(p.displayName) + '</button>';
                 }).join('') + '</div>' : '') + '</span></header>' +
-                (cfg.showPrototypeBanner === false ? '' : '<div class="ca-banner"><span class="badge sim">Prototipo</span> <strong>Non è software funzionante.</strong> Sito Power Pages simulato: dati sintetici, persone e table permission dichiarate nel YAML.</div>') +
-                '<main class="pp-main">' + screen() + '</main><footer class="pp-footer">' + esc(app.displayName) + ' · sito Power Pages (SPA)</footer></div>';
+                (cfg.showPrototypeBanner === false ? '' : '<div class="ca-banner"><span class="badge sim">' + esc(T.prototype) + '</span> <strong>' + esc(T.notSoftware) + '</strong> ' + esc(T.ppBanner) + '</div>') +
+                '<main class="pp-main">' + screen() + '</main><footer class="pp-footer">' + esc(app.displayName) + ' · ' + esc(T.ppFooter) + '</footer></div>';
         }
         document.addEventListener('click', function (event) {
             var t = event.target;

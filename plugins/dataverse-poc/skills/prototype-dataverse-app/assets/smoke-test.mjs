@@ -95,7 +95,7 @@ async function testPage(browser, file) {
             await page.waitForTimeout(80);
             const info = await page.evaluate(() => ({
                 text: document.body.innerText.length,
-                missing: [...document.querySelectorAll('.grid-empty')].map((e) => e.textContent).filter((t) => /non ancora reso/i.test(t)),
+                missing: [...document.querySelectorAll('.grid-empty')].map((e) => e.textContent).filter((t) => /non ancora reso|not rendered yet/i.test(t)),
                 sims: document.querySelectorAll('.sim-frame').length,
                 record: Boolean(document.querySelector('tr[data-open]')),
             }));

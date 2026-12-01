@@ -18,6 +18,13 @@ export function appAssets(appType, { runtime = false } = {}) {
 // JSON safe inside a <script> element.
 export const scriptJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
+// Lingua della pagina dalle chiavi di config/index.yaml (stessa regola di app/poc-app.js): language, poi locale, poi lcid.
+const LCID_LANG = { 1033: 'en', 2057: 'en', 4105: 'en', 3081: 'en', 1040: 'it', 2064: 'it' };
+export function pageLang(config = {}) {
+    const lang = String(config.language || config.locale || LCID_LANG[config.lcid] || 'it').slice(0, 2).toLowerCase();
+    return ['it', 'en'].includes(lang) ? lang : 'it';
+}
+
 export function page({ title, lang = 'it', head = '', body = '' }) {
     return `<!doctype html>
 <html lang="${esc(lang)}">
