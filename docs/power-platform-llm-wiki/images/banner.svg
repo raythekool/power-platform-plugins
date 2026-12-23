@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc" font-family="Segoe UI, Helvetica, Arial, sans-serif">
     <title id="title">LLM Wiki</title>
-    <desc id="desc">Code, metadata, documents and meetings flow into a governed wiki that is published to Azure DevOps Wiki or GitHub Wiki.</desc>
+    <desc id="desc">Repository code, documents and meetings flow directly into a clean Markdown wiki that is published to Azure DevOps Wiki or GitHub Wiki.</desc>
     <defs>
         <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stop-color="#0B1220"/>
@@ -18,7 +18,7 @@
 
     <text x="64" y="140" font-size="68" font-weight="700" fill="#FFFFFF">LLM Wiki</text>
     <rect x="66" y="158" width="132" height="6" rx="3" fill="url(#accent)"/>
-    <text x="64" y="206" font-size="25" fill="#E2E8F0">Code-first knowledge base for Dynamics 365 delivery</text>
+    <text x="64" y="206" font-size="25" fill="#E2E8F0">Repo-first knowledge base for Dynamics 365 delivery</text>
 
     <g font-size="15" fill="#FFFFFF" text-anchor="middle">
         <rect x="64" y="236" width="150" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.25"/>
@@ -50,7 +50,7 @@
     <rect x="954" y="188" width="38" height="24" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
     <line x1="922" y1="200" x2="954" y2="200" stroke="#6366F1" stroke-width="2"/>
     <rect x="884" y="226" width="84" height="22" rx="11" fill="#DCFCE7"/>
-    <text x="926" y="241" font-size="12" font-weight="700" fill="#166534" text-anchor="middle">certified</text>
+    <text x="926" y="241" font-size="12" font-weight="700" fill="#166534" text-anchor="middle">repo-first</text>
 
     <line x1="1014" y1="168" x2="1042" y2="168" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
     <polygon points="1042,160 1054,168 1042,176" fill="#94A3B8"/>

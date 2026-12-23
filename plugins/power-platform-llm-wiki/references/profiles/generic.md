@@ -2,18 +2,18 @@
 
 Load this profile when `project.profiles` contains `generic`, or for repositories that are neither Power Platform nor F&O (Azure Functions, Logic Apps, APIs, middleware).
 
-## Sources
+## Source collection
 
-Local clone + `Get-CodeInventory.ps1` (languages, .NET projects, pipelines). Then read entry points (`Program.cs`, `host.json`, function folders, `*.bicep` / `*.tf`, OpenAPI specs) for the pages below.
+Run `<plugin>/scripts/Get-CodeInventory.ps1` directly on the repository (languages, `.csproj`, pipelines), then read key entry points (`Program.cs`, `host.json`, `*.bicep` / `*.tf`, OpenAPI specs) as needed.
 
-## `wiki/code/` pages
+## `wiki/code/` pages (create only those that apply)
 
-| Page              | Content                                                                                      | Mandatory diagram |
-| ----------------- | -------------------------------------------------------------------------------------------- | ----------------- |
-| `index.md`        | Repositories, projects, runtimes, last commit                                                | `flowchart`       |
-| `architecture.md` | Components, hosting, data stores, external systems                                           | `flowchart` / C4  |
-| `<component>.md`  | One page per deployable component: responsibility, interfaces, configuration, error handling | `sequenceDiagram` |
-| `integrations.md` | Contracts (OpenAPI / message schemas), auth, retry, monitoring                               | `sequenceDiagram` |
-| `alm.md`          | Build and release pipelines, infrastructure as code, environments                            | `flowchart LR`    |
+| Page              | Content                                                                              | Suggested diagram |
+| ----------------- | ------------------------------------------------------------------------------------ | ----------------- |
+| `index.md`        | Projects, runtimes, last commit                                                      | `flowchart`       |
+| `architecture.md` | Components, hosting, data stores, external systems                                   | `flowchart`       |
+| `<component>.md`  | Per deployable component: responsibility, interfaces, configuration, error handling  | `sequenceDiagram` |
+| `integrations.md` | Contracts (OpenAPI / message schemas), auth, retry, monitoring                       | `sequenceDiagram` |
+| `alm.md`          | Build/release pipelines, infrastructure as code, environments                        | `flowchart LR`    |
 
-Fill `implements:` and a `Traceability` table as for the other profiles.
+Fill `implements:` with requirement IDs when applicable.

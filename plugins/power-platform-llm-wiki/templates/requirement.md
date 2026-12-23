@@ -1,20 +1,15 @@
 ---
 type: requirement
 req_id: {{REQ-AREA-NNN}}
-status: draft
-owner: {{functional owner}}
 updated: {{YYYY-MM-DD}}
-priority: {{Must|Should|Could|Won't}}
-devops_id: "{{US-1234}}"
-implemented_by: []
-sources: [{{raw/analysis/fdd-file.md}}]
+devops_id: ""
+sources: [{{docs/fdd-file.md}}]
 tags: [{{process-area}}]
-related: []
 ---
 
 # {{REQ-AREA-NNN}} {{Requirement title}}
 
-> {{One-paragraph statement of the business need, written so a key user can validate it.}}
+> {{One-paragraph statement of the business need.}}
 
 ## Business context
 
@@ -34,18 +29,14 @@ related: []
 
 1. **Given** {{context}} **when** {{action}} **then** {{expected result}}.
 
-## Non-functional requirements
-
-- {{performance, security, availability, data retention}}
-
 ## Open questions
 
 - 🎯 **Action:** @{{Owner}} - {{question to close}} by {{YYYY-MM-DD}}.
 
 ## Implementation
 
-{{Filled by `update --source code`: links to the code/design pages that implement this requirement, plus drift notes.}}
+{{Links to code/design pages implementing this requirement, plus any ⚠️ Drift notes.}}
 
 ## Source references
 
-- `{{raw/analysis/fdd-file.md}}` section {{n}}
+- `{{docs/fdd-file.md}}` section {{n}}

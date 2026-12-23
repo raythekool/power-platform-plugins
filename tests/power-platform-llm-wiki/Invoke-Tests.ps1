@@ -27,59 +27,51 @@ function Invoke-Json([string]$Script, [hashtable]$Params) {
 }
 
 try {
-    Copy-Item -Path (Join-Path $fixtures 'llm-wiki') -Destination $work -Recurse
-    $wiki = Join-Path $work 'llm-wiki/wiki'
-    $raw = Join-Path $work 'llm-wiki/raw'
+    $repo = Join-Path $work 'project'
+    Copy-Item -Path (Join-Path $fixtures 'repo') -Destination $repo -Recurse
+    $wiki = Join-Path $repo 'wiki'
+    Copy-Item -Path (Join-Path $fixtures 'wiki') -Destination $wiki -Recurse
 
     Write-Host 'Test-WikiLint (clean fixture)'
-    $r = Invoke-Json 'Test-WikiLint.ps1' @{ WikiPath = $wiki; Today = '2026-10-01'; ReportPath = (Join-Path $work 'lint.md') }
+    $r = Invoke-Json 'Test-WikiLint.ps1' @{ WikiPath = $wiki; Today = '2026-10-01' }
     $rules = @($r.Json.issues | ForEach-Object rule)
     Assert ($r.Exit -eq 0) 'exit code 0 when no errors'
     Assert ($r.Json.errors -eq 0) "no errors (got $($r.Json.errors): $(($r.Json.issues | Where-Object severity -eq 'error' | ForEach-Object { "$($_.rule) $($_.file) $($_.message)" }) -join '; '))"
-    Assert ($rules -contains 'ACT001') 'overdue action detected'
-    Assert (@($r.Json.issues | Where-Object rule -eq 'ACT001').Count -eq 1) 'only the overdue action is reported'
-    Assert ($rules -contains 'TRC002') 'requirement without implementation detected'
     Assert ($rules -contains 'LNK003') 'link outside wiki detected'
-    Assert ($r.Json.status.certified -eq 1) 'certified page counted'
     Assert ($r.Json.requirements.total -eq 2 -and $r.Json.requirements.withImplementation -eq 1) 'traceability counts'
-    Assert ($rules -notcontains 'AI001') 'every fixture page has a TL;DR'
-    Assert (Test-Path (Join-Path $work 'lint.md')) 'markdown report written'
 
     Write-Host 'Test-WikiLint (broken copy)'
     $broken = Join-Path $wiki 'code/plugins.md'
     Add-Content -LiteralPath $broken -Value "`nSee [missing](../nowhere.md) and [[old|alias]].`n`nclient_secret = abcdefgh12345678`n"
-    $certified = Join-Path $wiki 'requirements/REQ-SAL-001-credit-check.md'
-    (Get-Content -LiteralPath $certified -Raw) -replace 'certified_by: John Customer\r?\n', '' | Set-Content -LiteralPath $certified -NoNewline
-    $req2 = Join-Path $wiki 'requirements/REQ-SAL-002-discount-approval.md'
-    (Get-Content -LiteralPath $req2 -Raw) -replace '(?m)^> Discounts.*$', 'Plain text.' | Set-Content -LiteralPath $req2 -NoNewline
-    $r = Invoke-Json 'Test-WikiLint.ps1' @{ WikiPath = $wiki; Today = '2026-10-01'; MaxPageKB = 0 }
+    $badReq = Join-Path $wiki 'code/fno-credit.md'
+    (Get-Content -LiteralPath $badReq -Raw) -replace 'REQ-SAL-001', 'REQ-NOPE-999' | Set-Content -LiteralPath $badReq -NoNewline
+    $r = Invoke-Json 'Test-WikiLint.ps1' @{ WikiPath = $wiki; Today = '2026-10-01' }
     $rules = @($r.Json.issues | ForEach-Object rule)
     Assert ($r.Exit -eq 1) 'exit code 1 on errors'
-    Assert (@($r.Json.issues | Where-Object { $_.rule -eq 'AI001' }).file -contains 'requirements/REQ-SAL-002-discount-approval.md') 'page without TL;DR detected'
-    Assert ($rules -contains 'AI002') 'long page detected'
     Assert ($rules -contains 'LNK001') 'broken link detected'
     Assert (@($r.Json.issues | Where-Object { $_.rule -eq 'LNK002' -and $_.severity -eq 'error' }).Count -eq 1) 'pipe-alias wiki link is an error'
     Assert ($rules -contains 'SEC001') 'secret detected'
-    Assert ($rules -contains 'FM005') 'certified page without certifier detected'
-    Remove-Item -Recurse -Force (Join-Path $work 'llm-wiki')
-    Copy-Item -Path (Join-Path $fixtures 'llm-wiki') -Destination $work -Recurse
+    Assert ($rules -contains 'TRC001') 'unknown implements target detected'
+    Remove-Item -Recurse -Force $wiki
+    Copy-Item -Path (Join-Path $fixtures 'wiki') -Destination $wiki -Recurse
 
-    Write-Host 'Get-RawDelta'
-    $r = Invoke-Json 'Get-RawDelta.ps1' @{ RawPath = $raw }
-    Assert (@($r.Json.new) -contains 'meetings/kickoff.md') 'new markdown source detected'
-    Assert (@($r.Json.needsConversion) -contains 'analysis/fdd-sales.docx') 'docx without .md needs conversion'
-    $r = Invoke-Json 'Get-RawDelta.ps1' @{ RawPath = $raw; MarkProcessed = @('raw/meetings/kickoff.md') }
-    Assert (@($r.Json.new).Count -eq 0) 'processed source no longer new'
-    Assert (Test-Path (Join-Path $work 'llm-wiki/.state/raw-manifest.json')) 'manifest written next to raw/'
-    Add-Content -LiteralPath (Join-Path $raw 'meetings/kickoff.md') -Value 'Edited.'
-    $r = Invoke-Json 'Get-RawDelta.ps1' @{ RawPath = $raw }
-    Assert (@($r.Json.changed) -contains 'meetings/kickoff.md') 'edited source reported as changed'
-    Set-Content -LiteralPath (Join-Path $raw 'analysis/fdd-sales.md') -Value '# FDD'
-    $r = Invoke-Json 'Get-RawDelta.ps1' @{ RawPath = $raw }
-    Assert (@($r.Json.needsConversion).Count -eq 0) 'conversion satisfied by .md sibling'
-    Assert (@($r.Json.new) -contains 'analysis/fdd-sales.md') 'converted .md is new'
-    $r = Invoke-Json 'Get-RawDelta.ps1' @{ RawPath = $raw; Baseline = $true }
-    Assert ((@($r.Json.new).Count + @($r.Json.changed).Count) -eq 0) 'baseline marks everything processed'
+    Write-Host 'Get-SourceDelta (repo-first, no raw/)'
+    $state = Join-Path $wiki '.state.json'
+    $r = Invoke-Json 'Get-SourceDelta.ps1' @{ RepoRoot = $repo; Paths = @('docs/**'); StatePath = $state }
+    Assert (@($r.Json.new) -contains 'docs/meetings/kickoff.md') 'new markdown source detected directly in repo docs/'
+    Assert (@($r.Json.needsConversion) -contains 'docs/analysis/fdd-sales.docx') 'docx source flagged for on-the-fly conversion'
+    Assert (@($r.Json.new | Where-Object { $_ -like 'wiki/*' }).Count -eq 0) 'wiki/ pages excluded from doc scan'
+    $r = Invoke-Json 'Get-SourceDelta.ps1' @{ RepoRoot = $repo; Paths = @('docs/**'); StatePath = $state; MarkProcessed = @('docs/meetings/kickoff.md', 'docs/analysis/fdd-sales.docx') }
+    Assert (@($r.Json.new).Count -eq 0 -and @($r.Json.needsConversion).Count -eq 0) 'processed md and docx marked without creating sibling .md'
+    Assert (Test-Path -LiteralPath $state) 'state manifest written'
+    Add-Content -LiteralPath (Join-Path $repo 'docs/meetings/kickoff.md') -Value 'Edited.'
+    $r = Invoke-Json 'Get-SourceDelta.ps1' @{ RepoRoot = $repo; Paths = @('docs/**'); StatePath = $state }
+    Assert (@($r.Json.changed) -contains 'docs/meetings/kickoff.md') 'edited repo doc reported as changed'
+    $r = Invoke-Json 'Get-SourceDelta.ps1' @{ RepoRoot = $repo; Paths = @('docs/**'); StatePath = $state; Baseline = $true }
+    Assert ((@($r.Json.new).Count + @($r.Json.changed).Count + @($r.Json.needsConversion).Count) -eq 0) 'baseline marks everything processed'
+    Remove-Item -LiteralPath (Join-Path $repo 'docs/meetings/kickoff.md')
+    $r = Invoke-Json 'Get-SourceDelta.ps1' @{ RepoRoot = $repo; Paths = @('docs/**'); StatePath = $state }
+    Assert (@($r.Json.deleted) -contains 'docs/meetings/kickoff.md') 'deleted repo doc detected'
 
     Write-Host 'Get-CodeInventory'
     $out = Join-Path $work 'inventory.json'
@@ -100,67 +92,11 @@ try {
     $ent = $inv.fno.objects.AxDataEntityView[0]
     Assert ($ent.publicEntityName -eq 'ContosoCreditLimit' -and @($ent.tables) -contains 'ContosoCreditLimit') 'data entity parsed'
 
-    Write-Host 'Get-CodeInventory (TFVC workspace, hash state)'
-    $ws = Join-Path $work 'tfvc-ws'
-    Copy-Item -Path (Join-Path $fixtures 'repo') -Destination $ws -Recurse
-    New-Item -ItemType Directory -Path (Join-Path $ws '$tf') | Out-Null
-    Set-Content -LiteralPath (Join-Path $ws '$tf/properties.tf1') -Value 'workspace metadata'
-    $state = Join-Path $work 'llm-wiki/.state/code-legacy.json'
-    $r = Invoke-Json 'Get-CodeInventory.ps1' @{ Path = $ws; OutFile = (Join-Path $work 'inv-tfvc.json'); Revision = 'C1234'; StatePath = $state }
-    Assert ($r.Json.vcs -eq 'tfvc' -and $r.Json.revision -eq 'C1234') 'TFVC workspace detected, changeset recorded'
-    Assert ($r.Json.changes.baseline -and (Test-Path "$state.pending") -and -not (Test-Path $state)) 'first run is a baseline; snapshot pending, not accepted'
-    $inv = Get-Content -LiteralPath (Join-Path $work 'inv-tfvc.json') -Raw | ConvertFrom-Json -Depth 20
-    Assert (-not ($inv.PSObject.Properties.Name -contains 'files') -and $inv.fileCount -eq (Get-ChildItem -LiteralPath $ws -Recurse -File | Where-Object FullName -notmatch '\$tf').Count) '$tf folder skipped and hashes kept out of the inventory'
-    $r = Invoke-Json 'Get-CodeInventory.ps1' @{ StatePath = $state; AcceptState = $true }
-    Assert ($r.Json.accepted -and (Test-Path $state) -and -not (Test-Path "$state.pending")) 'snapshot accepted'
-    Add-Content -LiteralPath (Join-Path $ws 'src/Plugins/CreditCheckPlugin.cs') -Value '// changed'
-    Set-Content -LiteralPath (Join-Path $ws 'src/Plugins/NewPlugin.cs') -Value 'class NewPlugin : IPlugin { }'
-    Remove-Item -LiteralPath (Join-Path $ws 'azure-pipelines.yml')
-    $r = Invoke-Json 'Get-CodeInventory.ps1' @{ Path = $ws; OutFile = (Join-Path $work 'inv-tfvc.json'); Revision = 'C1240'; StatePath = $state }
-    $inv = Get-Content -LiteralPath (Join-Path $work 'inv-tfvc.json') -Raw | ConvertFrom-Json -Depth 20
-    Assert (-not $inv.changes.baseline -and @($inv.changes.modified) -contains 'src/Plugins/CreditCheckPlugin.cs' -and @($inv.changes.added) -contains 'src/Plugins/NewPlugin.cs' -and @($inv.changes.deleted) -contains 'azure-pipelines.yml') 'added / modified / deleted files since the accepted snapshot'
-    Assert ($r.Json.changes.added -eq 1 -and $r.Json.changes.modified -eq 1 -and $r.Json.changes.deleted -eq 1) 'change counts in the summary'
-    $plain = Join-Path $work 'plain-copy'
-    Copy-Item -Path (Join-Path $fixtures 'repo') -Destination $plain -Recurse
-    $r = Invoke-Json 'Get-CodeInventory.ps1' @{ Path = $plain; OutFile = (Join-Path $work 'inv-plain.json') }
-    Assert ($r.Json.vcs -eq 'none' -and $null -eq $r.Json.revision -and $null -eq $r.Json.changes) 'plain folder: no VCS, no revision, no change state unless requested'
-
-    Write-Host 'Get-WikiGraph'
-    $null = & (Join-Path $scripts 'Get-CodeInventory.ps1') -Path (Join-Path $fixtures 'repo') -OutFile (Join-Path $work 'llm-wiki/raw/code/contoso-2026-09-30.json')
-    $r = Invoke-Json 'Get-WikiGraph.ps1' @{ WikiPath = $wiki; Today = '2026-10-01' }
-    $g = $r.Json
-    Assert ($r.Exit -eq 0 -and @($g.inventories).Count -eq 1) 'graph built with the latest code inventory'
-    Assert ($g.byKind.page -eq 9 -and $g.byKind.ax -ge 5 -and $g.byKind.component -ge 4) 'pages, F&O objects and components are nodes'
-    Assert ($g.byRelation.implements -eq 2 -and $g.byRelation.related_to -eq 1 -and $g.byRelation.depends_on -eq 1 -and $g.byRelation.drift -eq 1) 'front matter, inferred and drift relations'
-    Assert ($g.byRelation.extension_of -eq 1 -and $g.byRelation.uses_table -eq 1 -and $g.byRelation.relates_to -ge 1) 'inventory relations'
-    Assert (@($g.communities | ForEach-Object name) -contains 'SAL') 'requirement area SAL is a community'
-    Assert ($g.hubs[0].id -eq 'page:code/fno-credit.md') 'most connected page is the first hub'
-    Assert (@($g.gaps.undocumentedComponents.items) -contains 'RecalculateActivity' -and @($g.gaps.undocumentedComponents.items) -notcontains 'CreditCheckPlugin') 'undocumented components listed'
-    $q = Invoke-Json 'Get-WikiGraph.ps1' @{ WikiPath = $wiki; Query = @('AxTable:CustTable'); Depth = 2 }
-    Assert (@($q.Json.seeds) -contains 'ax:AxTable:CustTable' -and @($q.Json.pagesToRead) -contains 'llm-wiki/wiki/code/fno-credit.md') 'query returns the pages to read'
-    $q = Invoke-Json 'Get-WikiGraph.ps1' @{ WikiPath = $wiki; Impact = 'AxTable:CustTable'; Depth = 3 }
-    $impacted = @($q.Json.nodes | ForEach-Object id)
-    Assert ($impacted -contains 'ax:AxTableExtension:CustTable.ContosoExt' -and $impacted -contains 'ax:AxDataEntityView:ContosoCreditLimitEntity' -and $impacted -contains 'page:code/fno-credit.md') 'impact follows extensions, entities and pages'
-    $q = Invoke-Json 'Get-WikiGraph.ps1' @{ WikiPath = $wiki; From = 'REQ-SAL-001'; To = 'AxTable:CustTable' }
-    Assert ($q.Json.found -and @($q.Json.edges).Count -le 3 -and @($q.Json.nodes)[0].id -eq 'page:requirements/REQ-SAL-001-credit-check.md') 'shortest connection between a requirement and a table'
-    $ai = Join-Path $work 'ai'
-    $map = Join-Path $wiki 'reference/knowledge-map.md'
-    $null = Invoke-Json 'Get-WikiGraph.ps1' @{ WikiPath = $wiki; OutFile = (Join-Path $work 'graph1.json'); AiExportPath = $ai; ReportPath = $map; Today = '2026-10-01' }
-    foreach ($f in @('graph.json', 'llms.txt', 'llms-full.txt', 'graph.html')) { Assert (Test-Path -LiteralPath (Join-Path $ai $f)) "AI export: $f" }
-    $null = Invoke-Json 'Get-WikiGraph.ps1' @{ WikiPath = $wiki; OutFile = (Join-Path $work 'graph2.json') }
-    Assert ((Get-FileHash (Join-Path $work 'graph1.json')).Hash -eq (Get-FileHash (Join-Path $work 'graph2.json')).Hash) 'graph.json is byte-stable and ignores the generated knowledge map'
-    $nl = Get-Content -LiteralPath (Join-Path $ai 'graph.json') -Raw | ConvertFrom-Json -Depth 20
-    Assert ($nl.directed -and $nl.multigraph -and @($nl.nodes).Count -gt 0 -and $nl.links[0].source -and $nl.links[0].relation -and $nl.links[0].confidence) 'node-link JSON (networkx, GraphRAG)'
-    $llms = Get-Content -LiteralPath (Join-Path $ai 'llms.txt') -Raw
-    Assert ($llms -match '(?m)^# Contoso Sales' -and $llms -match '\[REQ-SAL-001 Credit check\]\(requirements/REQ-SAL-001-credit-check\.md\): Orders above') 'llms.txt lists pages with their TL;DR'
-    Assert ((Get-Content -LiteralPath (Join-Path $ai 'llms-full.txt') -Raw) -match 'Path: requirements/REQ-SAL-001-credit-check\.md \| Type: requirement \| Status: certified') 'llms-full.txt has page metadata'
-    $html = Get-Content -LiteralPath (Join-Path $ai 'graph.html') -Raw
-    Assert ($html -notmatch '__GRAPH_DATA__' -and $html -notmatch '<script[^>]+src=' -and $html -notmatch 'https?://' -and $html -match '"REQ-SAL-001 Credit check"') 'graph.html is self-contained with embedded data'
-    $mapText = Get-Content -LiteralPath $map -Raw
-    Assert ($mapText -match 'generated: true' -and $mapText -match '\[REQ-SAL-001 Credit check\]\(\.\./requirements/REQ-SAL-001-credit-check\.md\)' -and $mapText -match 'RecalculateActivity') 'knowledge map with relative links and gaps'
-    $r = Invoke-Json 'Test-WikiLint.ps1' @{ WikiPath = $wiki; Today = '2026-10-01' }
-    Assert ($r.Json.errors -eq 0) 'wiki with the knowledge map has no lint errors'
-    Remove-Item -LiteralPath $map
+    Write-Host 'Get-CodeInventory (Include / Exclude globs)'
+    $fnoOnly = Invoke-Json 'Get-CodeInventory.ps1' @{ Path = (Join-Path $fixtures 'repo'); Include = @('Metadata/ContosoExt/**') }
+    Assert ($fnoOnly.Json.fno.models.Count -eq 1 -and $fnoOnly.Json.components.dataversePlugins.Count -eq 0) 'Include glob isolates F&O package'
+    $noPlugins = Invoke-Json 'Get-CodeInventory.ps1' @{ Path = (Join-Path $fixtures 'repo'); Exclude = @('src/Plugins/**') }
+    Assert ($noPlugins.Json.components.dataversePlugins.Count -eq 0 -and $noPlugins.Json.components.pcfControls.Count -eq 1) 'Exclude glob skips excluded folder'
 
     Write-Host 'Export-Wiki azure-devops'
     $ado = Join-Path $work 'ado'
@@ -175,14 +111,13 @@ try {
     $plugins = Get-Content -LiteralPath (Join-Path $ado 'Code/Plugins.md') -Raw
     Assert ($plugins -match '\(/Requirements/REQ%2DSAL%2D001-Credit-check#acceptance-criteria\)') 'absolute ADO link with anchor'
     Assert ($plugins -match '\(/\.attachments/flow\.png\)') 'image copied to .attachments'
-    Assert ($plugins -notmatch '(?m)^---\s*$' -and $plugins -match '\*\*Status:\*\* draft') 'front matter replaced by status callout'
+    Assert ($plugins -notmatch '(?m)^---\s*$' -and $plugins -match '\*\*Updated:\*\* 2026-09-30') 'front matter replaced by metadata callout'
     Assert ($plugins -match '\[\[_TOC_\]\]') 'TOC macro added'
     Assert ($plugins -match '```mermaid') 'mermaid fence preserved'
-    Assert ($plugins -match '## 🔗 Related pages' -and $plugins -match '\[REQ-SAL-001 Credit check\]\(/Requirements/REQ%2DSAL%2D001-Credit-check\) \(links here\)') 'related pages section with converted links'
     $reqPage = Get-Content -LiteralPath $req -Raw
-    Assert ($reqPage -match '\(implements\)' -and $reqPage -match '\*\*ID:\*\* REQ-SAL-001') 'traceability backlinks and page ID in the callout'
+    Assert ($reqPage -match '\*\*ID:\*\* REQ-SAL-001') 'page ID included in callout'
     $meeting = Get-Content -LiteralPath (Get-ChildItem -LiteralPath (Join-Path $ado 'Meetings') -Filter '*.md' | Select-Object -First 1).FullName -Raw
-    Assert ($meeting -match 'Original notes \(`\.\./\.\./raw/meetings/kickoff\.md`\)') 'link outside wiki turned into plain text'
+    Assert ($meeting -match 'Original notes \(`\.\./\.\./docs/meetings/kickoff\.md`\)') 'link outside wiki turned into plain text'
     Assert (Test-Path -LiteralPath (Join-Path $ado 'Reference/Decisions.md')) 'nested hub generated'
 
     Write-Host 'Export-Wiki github'
@@ -196,33 +131,8 @@ try {
     $sidebar = Get-Content -LiteralPath (Join-Path $gh '_Sidebar.md') -Raw
     Assert ($sidebar -match '\[Plugins\]\(Code-Plugins\)' -and $sidebar -notmatch '\[\[') 'sidebar uses Markdown links'
 
-    Write-Host 'Install-Engine'
-    $hostWiki = Join-Path $work 'host/llm-wiki'
-    $r = Invoke-Json 'Install-Engine.ps1' @{ LlmWikiPath = $hostWiki }
-    $version = (Get-Content -LiteralPath (Join-Path $repoRoot 'plugins/power-platform-llm-wiki/plugin.json') -Raw | ConvertFrom-Json).version
-    Assert ($r.Json.version -eq $version) 'engine version matches plugin.json'
-    foreach ($f in @('AGENTS.md', '.engine/VERSION', '.engine/publishing.md', '.engine/tfvc.md', '.engine/skills/update/SKILL.md', '.engine/skills/ingest/SKILL.md', '.engine/skills/query/SKILL.md', '.engine/scripts/Test-WikiLint.ps1', '.engine/templates/requirement.md', '.engine/profiles/dynamics-fno.md')) {
-        Assert (Test-Path -LiteralPath (Join-Path $hostWiki $f)) "installed $f"
-    }
-    $out = & pwsh -NoProfile -File (Join-Path $hostWiki '.engine/scripts/Test-WikiLint.ps1') -WikiPath $wiki -Today '2026-10-01'
-    Assert ($LASTEXITCODE -eq 0 -and (($out -join "`n") | ConvertFrom-Json).pages -eq 9) 'vendored lint runs standalone'
-
-    Write-Host 'Test-Prerequisites'
-    $emptyBin = Join-Path $work 'empty-bin'
-    New-Item -ItemType Directory -Path $emptyBin | Out-Null
-    $prereq = Join-Path $scripts 'Test-Prerequisites.ps1'
-    $out = & pwsh -NoProfile -Command "`$env:PATH = '$emptyBin'; & '$prereq' -Features 'dataverse,github'; exit `$LASTEXITCODE"
-    $p = ($out -join "`n") | ConvertFrom-Json
-    $byId = @{}; foreach ($c in $p.checks) { $byId[$c.id] = $c }
-    Assert ($LASTEXITCODE -eq 1 -and -not $p.ready) 'not ready (exit 1) when required tools are missing'
-    Assert ($byId['pwsh'].status -eq 'ok' -and $byId['git'].status -eq 'missing' -and $byId['git'].required) 'pwsh ok, git missing and required'
-    Assert (($p.blocking -contains 'git') -and ($p.blocking -contains 'pacx or pac') -and ($p.blocking -contains 'gh')) 'blocking lists git, the Dataverse CLI group and gh'
-    Assert (-not $byId['claude'].required -and ($p.optionalMissing -contains 'claude')) 'agent tools are informational'
-    Assert (@($p.checks | Where-Object { -not $_.install }).Count -eq 0) 'every check has an install hint'
-    $null = & pwsh -NoProfile -File $prereq -Features 'bogus' 2>&1
-    Assert ($LASTEXITCODE -ne 0) 'unknown feature rejected'
-
     Write-Host 'Build-Site'
+    $version = (Get-Content -LiteralPath (Join-Path $repoRoot 'plugins/power-platform-llm-wiki/plugin.json') -Raw | ConvertFrom-Json).version
     $siteOut = Join-Path $work '_site'
     $out = & pwsh -NoProfile -File (Join-Path $repoRoot 'scripts/power-platform-llm-wiki/Build-Site.ps1') -OutPath $siteOut -BaseUrl 'https://example.github.io/demo' -RepoUrl 'https://github.com/example/demo'
     Assert ($LASTEXITCODE -eq 0) 'site builds'

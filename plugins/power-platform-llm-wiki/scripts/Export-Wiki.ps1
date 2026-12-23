@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    Converts the canonical llm-wiki/wiki (Markdown + relative links + front matter) into a ready-to-push
+    Converts the canonical wiki/ (Markdown + relative links + front matter) into a ready-to-push
     Azure DevOps Wiki or GitHub Wiki tree. Pure file transformation: it never runs git.
 .DESCRIPTION
     azure-devops  Page tree with sibling <Page>.md + <Page>/ folders and .order files; file names and link
@@ -9,14 +9,12 @@
                   [[_TOC_]] on pages with 2+ sections; images copied to /.attachments.
     github        Flat page names (Category-Page), [text](Page-Name) links, _Sidebar.md, _Footer.md,
                   images copied to images/.
-    Both: front matter is stripped and replaced by a one-line status callout (with the page IDs); links that point outside
-    the wiki (e.g. raw/) become plain text; legacy [[wiki links]] are resolved when possible; unless -NoRelated, each page
-    ends with a section listing the pages that point to it (links, implements, related, drift), taken from the knowledge
-    graph (Get-WikiGraph.ps1), so readers and AI assistants of the published wiki see backlinks too.
+    Both: front matter is stripped and replaced by a compact metadata callout (updated date and IDs);
+    links pointing outside the wiki become plain text; legacy [[wiki links]] are resolved when possible.
 .PARAMETER WikiPath
-    Path to llm-wiki/wiki.
+    Path to the wiki folder (e.g. wiki/).
 .PARAMETER OutPath
-    Output folder (e.g. llm-wiki/dist/azure-devops). Typically the working tree of the cloned wiki repo.
+    Output folder (typically the working tree of the cloned target wiki repo).
 .PARAMETER MountFolder
     Azure DevOps only: optional parent page that hosts the whole wiki (e.g. "Project Knowledge Base").
 .PARAMETER Clean
@@ -30,8 +28,6 @@ param(
     [string]$ProjectName = '',
     [string]$MountFolder = '',
     [string[]]$Exclude = @('log.md', 'lint-*.md'),
-    [string]$RelatedHeading = 'Related pages',
-    [switch]$NoRelated,
     [switch]$Clean
 )
 
@@ -46,7 +42,7 @@ if ($Clean) {
     Get-ChildItem -LiteralPath $OutPath -Force | Where-Object Name -ne '.git' | Remove-Item -Recurse -Force
 }
 
-$preferredOrder = @('delivery', 'requirements', 'design', 'features', 'projects', 'code', 'meetings', 'reference')
+$preferredOrder = @('requirements', 'design', 'code', 'features', 'projects', 'meetings', 'decisions', 'faq', 'reference')
 $warnings = [System.Collections.Generic.List[string]]::new()
 $today = Get-Date -Format 'yyyy-MM-dd'
 
@@ -78,12 +74,6 @@ function Get-SortedChildren([string]$Dir, [object[]]$Files, [object[]]$Dirs) {
 # ---------- shared body transformation ----------
 function Add-Callout([string]$Body, $Data, [bool]$Toc) {
     $parts = @()
-    $status = Get-FmValue $Data 'status'
-    if ($status) { $parts += "**Status:** $status" }
-    $owner = Get-FmValue $Data 'owner'
-    if ($owner) { $parts += "**Owner:** $owner" }
-    $certBy = Get-FmValue $Data 'certified_by'
-    if ($status -eq 'certified' -and $certBy) { $parts += "**Certified by:** $certBy ($(Get-FmValue $Data 'certified_at'))" }
     $updated = Get-FmValue $Data 'updated'
     if ($updated) { $parts += "**Updated:** $updated" }
     $ids = @('req_id', 'adr_id', 'devops_id' | ForEach-Object { Get-FmValue $Data $_ } | Where-Object { $_ })
@@ -116,13 +106,6 @@ function Get-AttachmentLink([string]$Full) {
 
 function Convert-Body($Page) {
     $body = $Page.Body
-    if ($related.ContainsKey($Page.Full.ToLowerInvariant())) {
-        $lines = @($related[$Page.Full.ToLowerInvariant()] | ForEach-Object {
-                $rel = [System.IO.Path]::GetRelativePath((Split-Path -Parent $Page.Full), $_.Full).Replace('\', '/')
-                "- [$($_.Title -replace '[\[\]]', '')]($rel) ($($_.Relation))"
-            })
-        $body = $body.TrimEnd() + "`n`n## 🔗 $RelatedHeading`n`n" + ($lines -join "`n") + "`n"
-    }
     # legacy [[wiki links]]
     foreach ($wl in (@(Get-WikiLinks $body) | Sort-Object Index -Descending)) {
         $inner = ($wl.Inner -split '\|')[0].Trim()
@@ -237,30 +220,6 @@ function ConvertTo-GitHubName([string]$Rel) {
 }
 
 # ---------- run ----------
-# Incoming relations per page, from the knowledge graph (pages only; root hubs and excluded pages are skipped).
-$related = @{}
-if (-not $NoRelated) {
-    $tmp = [System.IO.Path]::GetTempFileName()
-    try {
-        $null = & (Join-Path $PSScriptRoot 'Get-WikiGraph.ps1') -WikiPath $WikiPath -NoInventory -OutFile $tmp
-        $graph = Read-Utf8Text $tmp | ConvertFrom-Json -Depth 10
-    }
-    finally { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
-    $labels = @{ links_to = 'links here'; implements = 'implements'; implemented_by = 'implemented by'; related_to = 'related'; depends_on = 'depends on this'; drift = 'drift'; contradiction = 'contradiction' }
-    foreach ($e in $graph.links) {
-        if (-not $labels.ContainsKey($e.relation) -or -not $e.source.StartsWith('page:') -or -not $e.target.StartsWith('page:')) { continue }
-        $srcRel = $e.source.Substring(5)
-        if (-not $srcRel.Contains('/') -and $srcRel -in @('index.md', 'overview.md', 'log.md')) { continue }
-        $src = $pages[[System.IO.Path]::GetFullPath((Join-Path $WikiPath $srcRel)).ToLowerInvariant()]
-        $dstKey = [System.IO.Path]::GetFullPath((Join-Path $WikiPath $e.target.Substring(5))).ToLowerInvariant()
-        if (-not $src -or -not $pages.ContainsKey($dstKey)) { continue }
-        if (-not $related.ContainsKey($dstKey)) { $related[$dstKey] = [System.Collections.Generic.List[object]]::new() }
-        $existing = $related[$dstKey] | Where-Object { $_.Full -eq $src.Full }
-        if ($existing) { if ($existing.Relation -eq $labels.links_to) { $existing.Relation = $labels[$e.relation] }; continue }
-        $related[$dstKey].Add([pscustomobject]@{ Full = $src.Full; Title = $src.Title; Relation = $labels[$e.relation] })
-    }
-}
-
 if ($Target -eq 'azure-devops') {
     $root = New-AdoNode '' $null $null
     $homePage = $pages[(Join-Path $WikiPath 'index.md').ToLowerInvariant()]

@@ -1,12 +1,9 @@
 ---
 type: design
-status: draft
-owner: {{technical owner}}
 updated: {{YYYY-MM-DD}}
-implements: [{{REQ-AREA-NNN}}]
-sources: [{{raw/specs/tdd-file.md}}]
+implements: []
+sources: [{{docs/tdd-file.md}}]
 tags: [{{component}}]
-related: []
 ---
 
 # {{Design title}}
@@ -32,28 +29,14 @@ flowchart LR
 | --------- | ------------------------------------------- | ---------------- | ------------------------------- |
 | {{name}}  | {{plugin / X++ class / flow / integration}} | {{what it does}} | [{{page}}]({{../code/page.md}}) |
 
-## Data model
+## Data model & integrations
 
-{{Tables / entities touched, new fields, relationships.}}
-
-## Integrations
-
-| Interface | Direction  | Protocol                              | Frequency             | Error handling      |
-| --------- | ---------- | ------------------------------------- | --------------------- | ------------------- |
-| {{name}}  | {{in/out}} | {{REST / OData / file / Service Bus}} | {{real-time / batch}} | {{retry, alerting}} |
-
-## Security
-
-{{Roles, privileges, data access, secrets management.}}
-
-## Deployment and configuration
-
-{{Solutions / models / pipelines, environment variables, feature flags.}}
+{{Tables / entities touched, interfaces, security and deployment notes.}}
 
 ## Decisions
 
-- [{{ADR-NNN}}]({{../reference/decisions/ADR-NNN-slug.md}})
+- [{{ADR-NNN}}]({{../decisions/ADR-NNN-slug.md}})
 
 ## Source references
 
-- `{{raw/specs/tdd-file.md}}`
+- `{{docs/tdd-file.md}}`

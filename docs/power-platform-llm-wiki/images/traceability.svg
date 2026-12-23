@@ -19,8 +19,8 @@
     <text x="70" y="218" font-size="14" fill="#334155">Block the order confirmation when the</text>
     <text x="70" y="238" font-size="14" fill="#334155">open balance plus the order total</text>
     <text x="70" y="258" font-size="14" fill="#334155">exceeds the customer credit limit.</text>
-    <rect x="70" y="276" width="92" height="24" rx="12" fill="#DCFCE7"/>
-    <text x="116" y="292" font-size="12" font-weight="700" fill="#166534" text-anchor="middle">certified</text>
+    <rect x="70" y="276" width="112" height="24" rx="12" fill="#EEF2FF"/>
+    <text x="126" y="292" font-size="12" font-weight="700" fill="#3730A3" text-anchor="middle">docs/fdd.docx</text>
 
     <!-- code A -->
     <rect x="810" y="80" width="340" height="112" rx="16" fill="#FFFFFF" stroke="#99F6E4" stroke-width="2"/>

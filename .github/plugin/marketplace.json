@@ -17,8 +17,8 @@
     {
       "name": "power-platform-llm-wiki",
       "source": "./plugins/power-platform-llm-wiki",
-      "description": "Code-first project knowledge base for Dynamics 365 delivery — single agent with five skills (init, config, update, ingest, query). Analyses code (Azure Repos, GitHub, local), Dataverse and F&O metadata, work items, meetings, FDD/TDD; publishes to Azure DevOps Wiki or GitHub Wiki.",
-      "version": "4.0.0"
+      "description": "Repo-first project knowledge base for Dynamics 365 delivery — single agent with three skills (setup, update, query). Reads code (Power Platform / F&O / generic) and project docs/meetings/FDD/TDD directly from the repository, syncs Azure DevOps Boards, and publishes to Azure DevOps Wiki or GitHub Wiki.",
+      "version": "5.0.0"
     }
   ]
 }

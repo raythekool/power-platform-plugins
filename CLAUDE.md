@@ -16,7 +16,7 @@ Full rules: [CONTRIBUTING.md](CONTRIBUTING.md). Version workflow: [.github/copil
 
 Plugins:
 - **`dataverse-poc`** (Node 18+, zero dependencies, content in **Italian**) — orchestrator agent + hidden sub-agents for Dataverse POCs.
-- **`power-platform-llm-wiki`** (PowerShell 7) — code-first project wiki, one agent + 5 skills (init, config, update, ingest, query).
+- **`power-platform-llm-wiki`** (PowerShell 7) — repo-first project wiki, one agent + 3 skills (setup, update, query).
 
 ## Checks (run before declaring done)
 
@@ -59,11 +59,10 @@ Run only the checks for the plugin you touched, plus `validate-marketplace.mjs`.
 ## power-platform-llm-wiki specifics
 
 - Scripts: `#Requires -Version 7.0`, UTF-8 via `Read-Utf8Text`/`Write-Utf8Text`, JSON output, exit 1 on failure, never a variable named `$host`.
-- New project-facing scripts must be copied by `Install-Engine.ps1` and listed in the validator's required files.
-- Every script change ⇒ fixture + assertions in `tests/power-platform-llm-wiki/Invoke-Tests.ps1`.
-- Skills reference scripts as `llm-wiki/.engine/scripts/<name>.ps1`; no `context:` or `disable-model-invocation: true` in front matter.
-- Wiki conventions live in `references/AGENTS.md` — change them together with `Test-WikiLint.ps1`.
-- Breaking changes to links/front matter/config need migration in `/power-platform-wiki-config --migrate` and in `docs/`.
+- No vendored `.engine/` or mandatory `raw/` folder: skills invoke `<plugin>/scripts/<name>.ps1` directly and read code/docs directly from the repository.
+- Every script change ⇒ fixture + assertions in `tests/power-platform-llm-wiki/Invoke-Tests.ps1` and check `Validate-Plugin.ps1` required files.
+- No `context:` or `disable-model-invocation: true` in skill front matter.
+- Wiki conventions live in `references/conventions.md` — change them together with `Test-WikiLint.ps1`.
 
 ## Environment notes
 

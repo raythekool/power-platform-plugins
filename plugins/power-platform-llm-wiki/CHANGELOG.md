@@ -1,5 +1,29 @@
 ## Changelog
 
+## 5.0.0 - 2026-12-23
+
+### Breaking
+
+- 🧹 **Repo-first redesign (no `raw/` folder, no vendored `.engine/`):** the wiki now lives directly in `wiki/` (`wiki/wiki.config.yml`, schema v5) and reads source code and project documents (FDD, TDD, ADR, meeting minutes/transcripts) directly from the repository. `Install-Engine.ps1`, `llm-wiki/.engine/`, `AGENTS.md` (replaced by `references/conventions.md`), `Get-RawDelta.ps1` and dated sync dumps are removed.
+- ✂️ **3 skills instead of 5:** `power-platform-wiki-init` and `power-platform-wiki-config` merge into `/power-platform-wiki-setup`; `power-platform-wiki-ingest` merges into `/power-platform-wiki-update <file-or-folder>`; `/power-platform-wiki-query` stays and searches `wiki/index.md` + `wiki/` directly.
+- 🗑️ **Removed over-engineered and niche features:** Knowledge Graph & AI Pack (`Get-WikiGraph.ps1`, `graph.json`, `llms.txt`, `llms-full.txt`, `graph.html`, `knowledge-map.md`, `Related pages` backlinks), `Test-Prerequisites.ps1`, custom YAML lifecycle (`status: draft|reviewed|certified`, `--review`/`--certify`, `Pending updates` — reviews use standard Git PRs), TFVC, live Dataverse `pacx`/`pac` sync, GitHub activity sync, SharePoint, sprint snapshots, headless Copilot automation and v2 → v3 migration.
+
+### Migration
+
+1. Update the plugin to `5.0.0`.
+2. In existing v4 projects:
+   - Delete `llm-wiki/.engine/` and `llm-wiki/AGENTS.md` (the plugin now runs its own scripts directly).
+   - Move `llm-wiki/wiki/` to `wiki/` (existing v4 front matter fields like `status`/`owner` are harmless and do not break lint).
+   - Move any curated source documents you still need from `llm-wiki/raw/` (e.g. meeting notes or specs) into a regular repo folder such as `docs/meetings/` or `specs/`, then delete `llm-wiki/raw/` and `llm-wiki/.state/`.
+3. Run `/power-platform-wiki-setup` once to generate `wiki/wiki.config.yml` and refresh `.github/copilot-instructions.md` (`CLAUDE.md` if applicable), `.gitignore`, and optional Azure DevOps MCP config, then `/power-platform-wiki-update --lint`.
+
+### Added / Changed
+
+- 🔁 New `Get-SourceDelta.ps1`: repo-first SHA-256 incremental tracking on arbitrary repository folders/globs (`wiki/.state.json`), flagging `.docx`/`.pptx`/`.xlsx`/`.pdf` for on-the-fly conversion without writing sibling `.md` files.
+- 🔬 `Get-CodeInventory.ps1`: added `-Include` / `-Exclude` globs (useful to isolate custom F&O packages) and removed TFVC/pending-snapshot complexity.
+- ✅ `Test-WikiLint.ps1`: streamlined to high-value checks (minimal front matter `type`/`updated`, relative links, legacy `[[...]]`, `index.md` coverage, orphans, `TRC001`, secrets `SEC001`).
+- 🚚 `Export-Wiki.ps1`: decoupled from the Knowledge Graph; continues to convert canonical Markdown for Azure DevOps Wiki and GitHub Wiki.
+
 ## 4.0.0 - 2026-11-24
 
 ### Breaking

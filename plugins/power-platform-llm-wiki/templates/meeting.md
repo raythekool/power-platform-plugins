@@ -1,12 +1,10 @@
 ---
 type: meeting
-status: draft
 date: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
 participants: [{{Name}}, {{Name}}]
-sources: [{{raw/meetings/file.md}}]
+sources: [{{meetings/file.md}}]
 tags: [{{topic}}]
-related: []
 ---
 
 # {{YYYY-MM-DD}} {{Meeting title}}
@@ -19,17 +17,13 @@ related: []
 | -------- | ------------ | -------- |
 | {{Name}} | {{Company}}  | {{Role}} |
 
-## Objective
-
-{{Why the meeting took place.}}
-
-## Agenda and discussion
+## Discussion
 
 ### 1. {{Topic}}
 
 - **Question:** {{question raised}}
-- **Answer:** {{answer given, attributed when relevant}}
-- **Notes:** {{details, constraints, options considered}}
+- **Answer:** {{answer given}}
+- **Notes:** {{constraints, options considered}}
 
 ## Decisions
 
@@ -39,22 +33,12 @@ related: []
 
 ## Action items
 
-- 🎯 **Action:** @{{Owner}} - {{what}} by {{YYYY-MM-DD}}. Depends on: {{dependency or none}}.
+- 🎯 **Action:** @{{Owner}} - {{what}} by {{YYYY-MM-DD}}.
 
-## Risks and issues
+## Risks and follow-up
 
-| Risk     | Impact              | Mitigation     |
-| -------- | ------------------- | -------------- |
-| {{risk}} | {{High/Medium/Low}} | {{mitigation}} |
-
-## Follow-up
-
-- {{next meeting, open points, owners}}
-
-## References
-
-- {{documents, links, prompts shared during the meeting}}
+- {{risks, open points, next steps}}
 
 ## Source references
 
-- `{{raw/meetings/file.md}}`
+- `{{meetings/file.md}}`

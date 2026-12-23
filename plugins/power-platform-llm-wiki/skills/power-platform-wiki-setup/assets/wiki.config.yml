@@ -1,0 +1,42 @@
+# wiki/wiki.config.yml - LLM Wiki configuration (schema v5).
+# Never put secrets here (use Git Credential Manager, Entra ID MCP sign-in, or gh auth).
+
+schema_version: 5
+
+project:
+  name: ""                   # shown in wiki header and publish output
+  language: it               # wiki content language (it | en | ...)
+  profiles: [power-platform] # power-platform | dynamics-fno | generic (one or more)
+  tools: [vscode]            # vscode | copilot-cli | claude-code
+
+sources:
+  code:
+    repos:
+      - name: main
+        path: .              # current repository by default; add extra repos with path (+ optional url, branch)
+        # include: ["src/**", "solution/**"]
+        # exclude: ["**/tests/**", "wiki/**"]
+  docs:
+    paths: []                # optional repo folders/globs to track incrementally, e.g. ["docs/**", "meetings/**"]
+    exclude: ["wiki/**"]
+  devops:
+    enabled: false
+    organization: ""
+    project: ""
+    area_paths: []           # empty = all
+    work_item_types: [Epic, Feature, User Story, Bug]
+    excluded_states: [Removed]
+
+publish:
+  enabled: false
+  target: azure-devops-wiki  # azure-devops-wiki | github-wiki
+  organization: ""
+  project: ""
+  wiki_type: project         # project | code
+  wiki_name: ""              # project wiki: "<Project>.wiki" without the suffix
+  repo: ""                   # code wiki repo or github owner/repo
+  branch: ""                 # code wiki branch
+  path: ""                   # code wiki folder
+  mount_folder: ""           # optional ADO parent page
+
+conventions: []              # optional project-specific notes for the agent

@@ -84,10 +84,10 @@ CI runs the same checks, except `claude plugin validate`. Open a pull request fr
 
 ## 📖 power-platform-llm-wiki
 
-- Skills: front matter with `name` (equal to the folder) and `description`; optional `argument-hint`, `user-invocable`. Do not use `context:` or `disable-model-invocation: true`. Each skill states what it may read and write, and appends to `wiki/log.md`.
-- Paths in skills: projects run the engine from `llm-wiki/.engine/`. Refer to scripts as `llm-wiki/.engine/scripts/<name>.ps1`, and to the plugin root as "two folders above this SKILL.md"; only `init` and `config` need the plugin root.
-- Scripts: PowerShell 7 (`#Requires -Version 7.0`), explicit UTF-8 I/O (`Read-Utf8Text` / `Write-Utf8Text`), JSON output, exit code 1 on failure. Never name a variable `$host`. New scripts used by projects are copied by `Install-Engine.ps1` and must be listed in the validator's required files.
-- Wiki content conventions (links, front matter, lifecycle) live in `references/AGENTS.md`; change them there and in `Test-WikiLint.ps1` together.
+- Repo-first model: no vendored `.engine/` folder and no mandatory `raw/` directory. Projects keep their knowledge base in `wiki/` (`wiki/wiki.config.yml`, schema v5) and read code and documents directly from the repository.
+- Skills (`power-platform-wiki-setup`, `power-platform-wiki-update`, `power-platform-wiki-query`): front matter with `name` (equal to the folder) and `description`; optional `argument-hint`, `user-invocable`. Do not use `context:` or `disable-model-invocation: true`. Skills invoke plugin scripts via `<plugin>/scripts/<name>.ps1` (`<plugin>` = two folders above `SKILL.md`).
+- Scripts (`LlmWiki.Common.ps1`, `Get-CodeInventory.ps1`, `Get-SourceDelta.ps1`, `Test-WikiLint.ps1`, `Export-Wiki.ps1`): PowerShell 7 (`#Requires -Version 7.0`), explicit UTF-8 I/O (`Read-Utf8Text` / `Write-Utf8Text`), JSON output, exit code 1 on failure. Never name a variable `$host`. List required files in `scripts/power-platform-llm-wiki/Validate-Plugin.ps1`.
+- Wiki content conventions (layout, minimal YAML front matter, relative Markdown links) live in `references/conventions.md`; change them there and in `Test-WikiLint.ps1` together.
 - Every script change gets a fixture and assertions in `tests/power-platform-llm-wiki/Invoke-Tests.ps1`.
 - Images are self-contained SVG files in `docs/power-platform-llm-wiki/images/`, with a background and `<title>`/`<desc>`. The website copies them at build time.
-- Breaking changes to links, front matter, configuration or host layout require migration steps in `/power-platform-wiki-config --migrate` and in `docs/power-platform-llm-wiki/`. After an update, projects run `/power-platform-wiki-config --refresh-engine`.
+- Breaking changes to links, front matter, configuration or wiki layout require a `### Breaking` and `### Migration` section in `plugins/power-platform-llm-wiki/CHANGELOG.md` and aligned docs in `docs/power-platform-llm-wiki/`.

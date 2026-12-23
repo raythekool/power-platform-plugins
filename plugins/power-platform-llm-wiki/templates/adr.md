@@ -1,16 +1,14 @@
 ---
 type: decision
 adr_id: {{ADR-NNN}}
-status: draft
-decision_state: {{proposed|accepted|superseded|rejected}}
-owner: {{decision owner}}
 updated: {{YYYY-MM-DD}}
-sources: [{{raw/adrs/file.md or meeting page}}]
+sources: [{{docs/adr-file.md or meeting page}}]
 tags: [{{topic}}]
-related: []
 ---
 
 # {{ADR-NNN}} {{Decision title}}
+
+> {{One-sentence summary of the decision and why it was taken.}}
 
 ## Context
 
@@ -24,7 +22,7 @@ related: []
 
 ## Decision
 
-{{What was decided, by whom, when.}}
+{{What was decided and why.}}
 
 ## Consequences
 

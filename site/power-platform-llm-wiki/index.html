@@ -6,7 +6,7 @@
     <title>LLM Wiki - Documentation that stays aligned with the code</title>
     <meta
       name="description"
-      content="LLM Wiki turns code, metadata, work items, FDD/TDD and meeting minutes into a governed, cross-linked wiki for Dynamics 365 projects and publishes it to Azure DevOps Wiki or GitHub Wiki."
+      content="LLM Wiki turns repository code, F&amp;O metadata, repo docs (FDD/TDD/ADR/meetings) and Azure DevOps Boards into a clean Markdown wiki and publishes it to Azure DevOps Wiki or GitHub Wiki."
     />
     <meta name="theme-color" content="#0b1220" />
     <meta property="og:type" content="website" />
@@ -16,7 +16,7 @@
     />
     <meta
       property="og:description"
-      content="Code-first knowledge base for Dynamics 365 delivery: Power Platform, Finance &amp; Operations, Azure DevOps Wiki."
+      content="Repo-first knowledge base for Dynamics 365 delivery: Power Platform, Finance &amp; Operations, Azure DevOps Wiki."
     />
     <meta property="og:url" content="{{BASE_URL}}/" />
     <meta property="og:image" content="{{BASE_URL}}/assets/og.png" />
@@ -66,12 +66,12 @@
             ><span lang="it">Come funziona</span></a
           >
           <a href="#code-first"
-            ><span lang="en">Code-first</span
-            ><span lang="it">Code-first</span></a
+            ><span lang="en">Repo-first</span
+            ><span lang="it">Repo-first</span></a
           >
-          <a href="#governance"
-            ><span lang="en">Governance</span
-            ><span lang="it">Governance</span></a
+          <a href="#profiles"
+            ><span lang="en">Profiles</span
+            ><span lang="it">Profili</span></a
           >
           <a href="#start"
             ><span lang="en">Get started</span><span lang="it">Inizia</span></a
@@ -118,15 +118,18 @@
               >
             </h1>
             <p class="lead" lang="en">
-              LLM Wiki turns code, platform metadata, work items, FDD/TDD and
-              meeting minutes into a governed, cross-linked wiki for Dynamics
-              365 projects, and publishes it to Azure DevOps Wiki or GitHub
-              Wiki.
+              LLM Wiki reads code, solution and F&amp;O metadata, repo documents
+              (FDD/TDD/ADR/meetings) and Azure DevOps Boards directly from your
+              repository — no <code>raw/</code> folder, no vendored
+              <code>.engine/</code> — and publishes to Azure DevOps Wiki or
+              GitHub Wiki.
             </p>
             <p class="lead" lang="it">
-              LLM Wiki trasforma codice, metadati della piattaforma, work item,
-              FDD/TDD e verbali in una wiki collegata e governata per i progetti
-              Dynamics 365, e la pubblica su Azure DevOps Wiki o GitHub Wiki.
+              LLM Wiki legge codice, metadati solution e F&amp;O, documenti del
+              repository (FDD/TDD/ADR/verbali) e Azure DevOps Boards
+              direttamente dai file del repo — senza cartella <code>raw/</code>
+              né copie <code>.engine/</code> — e pubblica su Azure DevOps Wiki o
+              GitHub Wiki.
             </p>
             <div class="cta">
               <a class="btn btn-primary" href="#start"
@@ -150,29 +153,29 @@
             <div
               class="term"
               role="img"
-              aria-label="Example session: /power-platform-wiki-init, :update --source code, :update --lint"
+              aria-label="Example session: /power-platform-wiki-setup, :update --code, :update --lint"
             >
               <div class="term-bar">
                 <i></i><i></i><i></i><span>LLM Wiki · VS Code</span>
               </div>
               <div class="term-body">
                 <div class="l p" style="--d: 0">
-                  &gt; /power-platform-wiki-init
+                  &gt; /power-platform-wiki-setup
                 </div>
                 <div class="l ok" style="--d: 1">
                   ✔ Profiles: power-platform · dynamics-fno
                 </div>
                 <div class="l ok" style="--d: 2">
-                  ✔ Engine installed (v{{VERSION}})
+                  ✔ Created wiki/wiki.config.yml (v{{VERSION}})
                 </div>
                 <div class="l p" style="--d: 3">
-                  &gt; /power-platform-wiki-update --source code
+                  &gt; /power-platform-wiki-update --code
                 </div>
                 <div class="l ok" style="--d: 4">
                   ✔ Inventory: 14 plugins · 3 PCF · 212 Ax objects
                 </div>
                 <div class="l ok" style="--d: 5">
-                  ✔ Pages: code/plugins.md · code/datamodel.md · …
+                  ✔ Pages: wiki/code/plugins.md · wiki/code/datamodel.md · …
                 </div>
                 <div class="l warn" style="--d: 6">
                   ⚠ Drift: REQ-SAL-001 ≠ CreditCheckPlugin.cs:87
@@ -181,7 +184,7 @@
                   &gt; /power-platform-wiki-update --lint
                 </div>
                 <div class="l ok" style="--d: 8">
-                  ✔ 0 errors · 3 warnings · 4 certified · 12 draft
+                  ✔ 0 errors · 0 warnings · 16 pages checked
                 </div>
               </div>
             </div>
@@ -197,10 +200,10 @@
       <section class="stats" aria-label="At a glance">
         <div class="wrap stats-in">
           <div>
-            <strong>5</strong>
+            <strong>3</strong>
             <b lang="en">Skills</b><b lang="it">Skill</b>
-            <span lang="en">init, config, update, ingest, query</span>
-            <span lang="it">init, config, update, ingest, query</span>
+            <span lang="en">setup, update, query</span>
+            <span lang="it">setup, update, query</span>
           </div>
           <div>
             <strong>3</strong>
@@ -209,10 +212,10 @@
             <span lang="it">Power Platform, F&amp;O, generico</span>
           </div>
           <div>
-            <strong>6</strong>
+            <strong>5</strong>
             <b lang="en">Templates</b><b lang="it">Template</b>
-            <span lang="en">FDD, TDD, ADR, minutes…</span>
-            <span lang="it">FDD, TDD, ADR, verbali e altri</span>
+            <span lang="en">Code, FDD, TDD, ADR, minutes</span>
+            <span lang="it">Codice, FDD, TDD, ADR, verbali</span>
           </div>
           <div>
             <strong>0</strong>
@@ -317,17 +320,17 @@
           <div class="grid g3">
             <article class="card reveal">
               <div class="ico i-indigo">🧬</div>
-              <h3 lang="en">Code-first as-built</h3>
-              <h3 lang="it">As-built dal codice</h3>
+              <h3 lang="en">Repo-first, zero raw/ copy</h3>
+              <h3 lang="it">Repo-first, senza cartella raw/</h3>
               <p lang="en">
-                Azure Repos, GitHub, TFS (TFVC) or plain folders: plugins, PCF,
-                web resources, flows, pipelines and X++ are inventoried and
-                documented with diagrams.
+                Reads code and project documents directly from your repository:
+                plugins, PCF, web resources, flows, pipelines, X++ and docs with
+                no mandatory raw/ folder or vendored engine.
               </p>
               <p lang="it">
-                Azure Repos, GitHub, TFS (TFVC) o semplici cartelle: plugin,
-                PCF, web resource, flow, pipeline e X++ vengono inventariati e
-                documentati con diagrammi.
+                Legge codice e documenti direttamente dal repository: plugin,
+                PCF, web resource, flow, pipeline, X++ e documenti senza
+                cartella raw/ obbligatoria né copie .engine/.
               </p>
             </article>
             <article class="card reveal">
@@ -362,16 +365,15 @@
             </article>
             <article class="card reveal">
               <div class="ico i-green">🛡️</div>
-              <h3 lang="en">Governed content</h3>
-              <h3 lang="it">Contenuti governati</h3>
+              <h3 lang="en">Lightweight Git workflow</h3>
+              <h3 lang="it">Workflow Git leggero</h3>
               <p lang="en">
-                Owner, sources and lifecycle on every page. The agent drafts;
-                people review and certify. Certified pages are never rewritten.
+                Minimal front matter (type, updated, sources, tags), secret
+                scanning, and normal Git pull requests for team reviews.
               </p>
               <p lang="it">
-                Owner, fonti e ciclo di vita su ogni pagina. L'agente scrive le
-                bozze; le persone revisionano e certificano. Le pagine
-                certificate non vengono mai riscritte.
+                Front matter minimo (type, updated, sources, tags), controllo
+                segreti e normali Pull Request Git per le revisioni del team.
               </p>
             </article>
             <article class="card reveal">
@@ -394,17 +396,14 @@
               <h3 lang="en">Ask the wiki</h3>
               <h3 lang="it">Chiedi alla wiki</h3>
               <p lang="en">
-                Answers come only from the wiki, with citations and the
-                certification status of each source. A knowledge graph picks the
-                pages to read and answers impact questions; an AI pack
-                (graph.json, llms.txt, interactive map) serves other AI tools.
+                Answers come strictly from <code>wiki/</code> pages via
+                <code>index.md</code> and search, with citations and drift
+                alerts.
               </p>
               <p lang="it">
-                Le risposte arrivano solo dalla wiki, con citazioni e stato di
-                certificazione di ogni fonte. Un grafo della conoscenza sceglie
-                le pagine da leggere e risponde alle domande di impatto; un
-                pacchetto AI (graph.json, llms.txt, mappa interattiva) serve gli
-                altri strumenti AI.
+                Le risposte arrivano solo dalle pagine in <code>wiki/</code> via
+                <code>index.md</code> e ricerca, con citazioni e avvisi di
+                drift.
               </p>
             </article>
           </div>
@@ -438,8 +437,8 @@
               width="1200"
               height="290"
               loading="lazy"
-              alt="The six steps: /power-platform-wiki-init, :update --source code, :ingest, :update --lint, :update --publish, :query"
-              data-alt-it="I sei passi: /power-platform-wiki-init, :update --source code, :ingest, :update --lint, :update --publish, :query"
+              alt="The workflow: /power-platform-wiki-setup, /power-platform-wiki-update, /power-platform-wiki-query"
+              data-alt-it="Il flusso: /power-platform-wiki-setup, /power-platform-wiki-update, /power-platform-wiki-query"
             />
           </figure>
 
@@ -453,22 +452,20 @@
               >
             </div>
             <div class="mini">
-              <code>Get-RawDelta</code
+              <code>Get-SourceDelta</code
               ><span lang="en"
-                >Hash manifest: only new or changed sources are processed.</span
+                >Repo-first hash tracking on any configured doc folders.</span
               ><span lang="it"
-                >Manifest di hash: si elaborano solo fonti nuove o
-                modificate.</span
+                >Tracking incrementale SHA-256 sui documenti del repo.</span
               >
             </div>
             <div class="mini">
               <code>Test-WikiLint</code
               ><span lang="en"
-                >Links, lifecycle, drift, traceability, overdue actions,
+                >Minimal front matter, links, index coverage, TRC001,
                 secrets.</span
               ><span lang="it"
-                >Link, ciclo di vita, drift, tracciabilità, azioni scadute,
-                segreti.</span
+                >Front matter minimo, link, index.md, TRC001, segreti.</span
               >
             </div>
             <div class="mini">
@@ -477,24 +474,6 @@
                 >Azure DevOps Wiki or GitHub Wiki, ready to push.</span
               ><span lang="it"
                 >Azure DevOps Wiki o GitHub Wiki, pronte al push.</span
-              >
-            </div>
-            <div class="mini">
-              <code>Install-Engine</code
-              ><span lang="en"
-                >Vendors the engine into the project for headless runs.</span
-              ><span lang="it"
-                >Copia il motore nel progetto per le esecuzioni headless.</span
-              >
-            </div>
-            <div class="mini">
-              <code>Get-WikiGraph</code
-              ><span lang="en"
-                >Knowledge graph: pages to read, impact, knowledge map, AI
-                pack.</span
-              ><span lang="it"
-                >Grafo della conoscenza: pagine da leggere, impatti, mappa,
-                pacchetto AI.</span
               >
             </div>
             <div class="mini mini-note">
@@ -551,45 +530,41 @@
               nulla viene riscritto in silenzio.
             </li>
             <li lang="en">
-              Untraced components and requirements without implementation are
-              listed by the lint.
+              Traceability errors (unknown requirement IDs), broken links and
+              secrets are caught automatically by <code>Test-WikiLint</code>.
             </li>
             <li lang="it">
-              Componenti non tracciati e requisiti senza implementazione sono
-              elencati dal lint.
+              Errori di tracciabilità (requisiti sconosciuti), link rotti e
+              segreti vengono rilevati in automatico da
+              <code>Test-WikiLint</code>.
             </li>
           </ul>
         </div>
       </section>
 
-      <!-- GOVERNANCE -->
+      <!-- LIGHTWEIGHT WORKFLOW -->
       <section class="section" id="governance">
         <div class="wrap">
           <header class="sec-head reveal">
-            <p class="eyebrow">Governance</p>
-            <h2 lang="en">Trust you can measure.</h2>
-            <h2 lang="it">Una fiducia misurabile.</h2>
+            <p class="eyebrow">
+              <span lang="en">Zero ceremony</span
+              ><span lang="it">Zero cerimonia</span>
+            </p>
+            <h2 lang="en">Simple, safe, and Git-native.</h2>
+            <h2 lang="it">Semplice, sicura e nativa su Git.</h2>
           </header>
-          <figure class="shot reveal">
-            <img
-              src="images/lifecycle.svg"
-              width="1200"
-              height="440"
-              loading="lazy"
-              alt="Page lifecycle: draft written by the agent, reviewed by a named reviewer, certified by the customer"
-              data-alt-it="Ciclo di vita: bozza scritta dall'agente, revisione da parte di una persona, certificazione da parte del cliente"
-            />
-          </figure>
           <div class="grid g3">
             <article class="card reveal">
               <div class="ico i-amber">🧾</div>
-              <h3 lang="en">Provenance</h3>
-              <h3 lang="it">Provenienza</h3>
+              <h3 lang="en">Clear provenance</h3>
+              <h3 lang="it">Provenienza chiara</h3>
               <p lang="en">
-                Every page lists its sources: raw files, work items, commits.
+                Every page cites its repository sources (source paths, commits,
+                work items) with minimal YAML front matter.
               </p>
               <p lang="it">
-                Ogni pagina elenca le sue fonti: file, work item, commit.
+                Ogni pagina cita le proprie fonti nel repository (file, commit,
+                work item) con un front matter YAML minimo.
               </p>
             </article>
             <article class="card reveal">
@@ -597,25 +572,25 @@
               <h3 lang="en">Safe by default</h3>
               <h3 lang="it">Sicura per default</h3>
               <p lang="en">
-                No secrets in pages, personal data kept to names and roles,
-                Microsoft Entra ID sign-in instead of PATs.
+                Secret scanning in lint, personal details kept to names and
+                roles, Microsoft Entra ID sign-in instead of PATs.
               </p>
               <p lang="it">
-                Nessun segreto nelle pagine, dati personali limitati a nomi e
-                ruoli, accesso con Microsoft Entra ID al posto dei PAT.
+                Controllo segreti nel lint, dati personali limitati a nomi e
+                ruoli, accesso Microsoft Entra ID al posto dei PAT.
               </p>
             </article>
             <article class="card reveal">
-              <div class="ico i-green">📊</div>
-              <h3 lang="en">Measurable</h3>
-              <h3 lang="it">Misurabile</h3>
+              <div class="ico i-green">🔀</div>
+              <h3 lang="en">Git PR reviews</h3>
+              <h3 lang="it">Revisioni via PR Git</h3>
               <p lang="en">
-                Pages per status, requirement coverage, open drift and tokens
-                per run, ready for the status report.
+                Plain Markdown inside <code>wiki/</code>: team reviews and
+                approvals happen through normal Git pull requests.
               </p>
               <p lang="it">
-                Pagine per stato, copertura dei requisiti, drift aperti e token
-                per esecuzione, pronti per lo stato avanzamento.
+                Markdown semplice in <code>wiki/</code>: le revisioni e
+                approvazioni del team passano dalle normali Pull Request Git.
               </p>
             </article>
           </div>
@@ -637,12 +612,13 @@
               <div class="ico i-indigo">☁️</div>
               <h3>power-platform</h3>
               <p lang="en">
-                Plugins, PCF, web resources, unpacked solutions, cloud flows,
-                pipelines and live Dataverse metadata via <code>pacx</code>.
+                Plugins, workflow activities, PCF, web resources, unpacked
+                solutions (<code>Solution.xml</code>), cloud flows and
+                pipelines.
               </p>
               <p lang="it">
-                Plugin, PCF, web resource, soluzioni unpacked, cloud flow,
-                pipeline e metadati Dataverse via <code>pacx</code>.
+                Plugin, workflow activity, PCF, web resource, soluzioni unpacked
+                (<code>Solution.xml</code>), cloud flow e pipeline.
               </p>
             </article>
             <article class="card reveal profile">
@@ -717,16 +693,18 @@
                 >
               </li>
               <li>
-                <b lang="en">Run <code>/power-platform-wiki-init</code></b
+                <b lang="en">Run <code>/power-platform-wiki-setup</code></b
                 ><b lang="it"
-                  >Lancia <code>/power-platform-wiki-init</code></b
+                  >Lancia <code>/power-platform-wiki-setup</code></b
                 >
                 <span lang="en"
-                  >Type the full name, not <code>/init</code>. The wizard
-                  configures sources, profiles, publishing and governance.</span
+                  >Type the full name, not <code>/init</code>. The 3-step setup
+                  configures profiles, repo sources and optional
+                  publishing.</span
                 ><span lang="it"
-                  >Scrivi il nome completo, non <code>/init</code>. Il wizard
-                  configura fonti, profili, pubblicazione e governance.</span
+                  >Scrivi il nome completo, non <code>/init</code>. Il setup in
+                  3 passi configura profili, fonti del repo e pubblicazione
+                  opzionale.</span
                 >
               </li>
             </ol>
@@ -820,25 +798,25 @@ claude plugin install power-platform-llm-wiki@power-platform-plugins</code></pre
               ><b lang="it">Vuoi un percorso guidato?</b>
               <span lang="en"
                 >Follow the setup wizard step by step: what to answer to
-                <code>/power-platform-wiki-init</code>, with examples and
+                <code>/power-platform-wiki-setup</code>, with examples and
                 checks.</span
               ><span lang="it"
                 >Segui il wizard di configurazione passo passo: cosa rispondere
-                a <code>/power-platform-wiki-init</code>, con esempi e
+                a <code>/power-platform-wiki-setup</code>, con esempi e
                 verifiche.</span
               >
             </span>
             <span class="arrow" aria-hidden="true">→</span>
           </a>
           <p class="note reveal" lang="en">
-            Requirements: PowerShell 7 and git. Optional per source: Git
-            Credential Manager, <code>pacx</code>/<code>pac</code>,
-            <code>gh</code>, <code>markitdown</code>.
+            Requirements: PowerShell 7 and git. Optional: Git Credential Manager
+            / <code>gh</code> (publishing), <code>markitdown</code> (Office/PDF
+            docs).
           </p>
           <p class="note reveal" lang="it">
-            Requisiti: PowerShell 7 e git. Opzionali in base alle fonti: Git
-            Credential Manager, <code>pacx</code>/<code>pac</code>,
-            <code>gh</code>, <code>markitdown</code>.
+            Requisiti: PowerShell 7 e git. Opzionali: Git Credential Manager /
+            <code>gh</code> (pubblicazione), <code>markitdown</code> (documenti
+            Office/PDF).
           </p>
         </div>
       </section>
@@ -874,12 +852,13 @@ claude plugin install power-platform-llm-wiki@power-platform-plugins</code></pre
                 ><span lang="it">Dove vive la wiki?</span>
               </summary>
               <p lang="en">
-                In the project repository, under <code>llm-wiki/</code>, as
-                plain Markdown. The published wiki is a converted copy.
+                Directly in your project repository, under <code>wiki/</code>,
+                as plain Markdown. The published wiki is a converted copy.
               </p>
               <p lang="it">
-                Nel repository del progetto, in <code>llm-wiki/</code>, come
-                Markdown semplice. La wiki pubblicata è una copia convertita.
+                Direttamente nel repository del progetto, in <code>wiki/</code>,
+                come Markdown semplice. La wiki pubblicata è una copia
+                convertita.
               </p>
             </details>
             <details>
@@ -903,18 +882,21 @@ claude plugin install power-platform-llm-wiki@power-platform-plugins</code></pre
             </details>
             <details>
               <summary>
-                <span lang="en">Can the agent change certified pages?</span
-                ><span lang="it"
-                  >L'agente può modificare le pagine certificate?</span
-                >
+                <span lang="en">Do I need a <code>raw/</code> folder?</span
+                ><span lang="it">Serve una cartella <code>raw/</code>?</span>
               </summary>
               <p lang="en">
-                No. New information is added as a "Pending updates" section for
-                the page owner to accept or reject.
+                No. LLM Wiki reads code and documents directly from your
+                repository. If you have meeting transcripts or external specs,
+                drop them in any folder of your choice (e.g.
+                <code>docs/meetings/</code>) and pass the path to
+                <code>/power-platform-wiki-update</code>.
               </p>
               <p lang="it">
-                No. Le nuove informazioni vengono aggiunte come sezione "Pending
-                updates" che l'owner della pagina accetta o rifiuta.
+                No. LLM Wiki legge codice e documenti direttamente dal
+                repository. Se hai verbali o trascrizioni, mettili nella
+                cartella che preferisci (es. <code>docs/meetings/</code>) e
+                passa il percorso a <code>/power-platform-wiki-update</code>.
               </p>
             </details>
             <details>
@@ -952,15 +934,9 @@ claude plugin install power-platform-llm-wiki@power-platform-plugins</code></pre
                 >
               </li>
               <li>
-                <a href="{{REPO_URL}}/blob/main/docs/power-platform-llm-wiki/governance.md"
-                  >🛡️ <span lang="en">Governance (Italian)</span
-                  ><span lang="it">Governance</span></a
-                >
-              </li>
-              <li>
-                <a href="{{REPO_URL}}/blob/main/docs/power-platform-llm-wiki/migrazione-v2-v3.md"
-                  >🔄 <span lang="en">v2 → v3 migration (Italian)</span
-                  ><span lang="it">Migrazione v2 → v3</span></a
+                <a href="{{REPO_URL}}/blob/main/plugins/power-platform-llm-wiki/references/conventions.md"
+                  >📘 <span lang="en">Wiki conventions</span
+                  ><span lang="it">Convenzioni wiki</span></a
                 >
               </li>
               <li>
@@ -1001,10 +977,10 @@ claude plugin install power-platform-llm-wiki@power-platform-plugins</code></pre
       <div class="wrap foot-in">
         <span>LLM Wiki v{{VERSION}} · MIT</span>
         <span lang="en"
-          >Code-first knowledge base for Dynamics 365 delivery.</span
+          >Repo-first knowledge base for Dynamics 365 delivery.</span
         >
         <span lang="it"
-          >Knowledge base code-first per la delivery Dynamics 365.</span
+          >Knowledge base repo-first per la delivery Dynamics 365.</span
         >
         <a href="{{REPO_URL}}">GitHub</a>
       </div>

@@ -1,7 +1,7 @@
 {
   "name": "power-platform-llm-wiki",
-  "version": "4.0.0",
-  "description": "LLM Wiki — code-first project knowledge base for Dynamics 365 (CE / Power Platform and Finance & Operations) delivery. Skills (prefix power-platform-wiki-): init, config, update (code, work items, Dataverse, F&O metadata, lint, publish to Azure DevOps Wiki / GitHub Wiki), ingest (meetings, FDD, TDD, ADR), query.",
+  "version": "5.0.0",
+  "description": "LLM Wiki — repo-first project knowledge base for Dynamics 365 (Power Platform / CE and Finance & Operations) delivery. Three skills (prefix power-platform-wiki-): setup, update (repo code, repo docs/FDD/TDD/ADR/meetings, Azure DevOps Boards, lint, publish to Azure DevOps Wiki / GitHub Wiki), query.",
   "license": "MIT",
   "keywords": [
     "documentation",

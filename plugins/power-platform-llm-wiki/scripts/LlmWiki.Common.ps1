@@ -86,31 +86,42 @@ function Get-LineNumber([string]$Text, [int]$Index) {
     return ([regex]::Matches($Text.Substring(0, $Index), '\n')).Count + 1
 }
 
-# Inline code spans outside fenced blocks: entity ids (`AxClass:X`, `dv:account`, `US-12`, `repo@rev:path`) live here.
-function Get-InlineCode([string]$Body) {
-    $noFences = [regex]::Replace($Body, '(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$', {
-            param($m) ($m.Value -replace '[^\r\n]', ' ')
-        })
-    foreach ($m in [regex]::Matches($noFences, '`([^`\r\n]+)`')) {
-        [pscustomobject]@{ Value = $m.Groups[1].Value.Trim(); Line = (Get-LineNumber $noFences $m.Index) }
+# Inline/fenced code stripping + glob matching + Markdown helpers.
+function ConvertTo-GlobRegex([string]$Pattern) {
+    $p = $Pattern.Replace('\', '/').Trim().TrimStart('./')
+    if (-not $p) { return $null }
+    $sb = [System.Text.StringBuilder]::new('^')
+    for ($i = 0; $i -lt $p.Length; $i++) {
+        $ch = $p[$i]
+        if ($ch -eq '*') {
+            if ($i + 1 -lt $p.Length -and $p[$i + 1] -eq '*') {
+                $i++
+                if ($i + 1 -lt $p.Length -and $p[$i + 1] -eq '/') { $i++; [void]$sb.Append('(?:.*/)?') }
+                else { [void]$sb.Append('.*') }
+            }
+            else { [void]$sb.Append('[^/]*') }
+        }
+        elseif ($ch -eq '?') { [void]$sb.Append('[^/]') }
+        else { [void]$sb.Append([regex]::Escape([string]$ch)) }
     }
+    [void]$sb.Append('$')
+    return $sb.ToString()
 }
 
-# TL;DR: the blockquote that must follow the H1. Returns $null when the first block after the title is not a quote
-# or is an inline marker (⚠️, 🕐, ...) rather than a summary.
-function Get-PageSummary([string]$Body, [int]$MaxLength = 300) {
-    $lines = $Body -split '\r?\n'
-    $i = 0
-    while ($i -lt $lines.Count -and $lines[$i] -notmatch '^#[ \t]+') { $i++ }
-    $i++
-    while ($i -lt $lines.Count -and $lines[$i].Trim() -eq '') { $i++ }
-    $quote = @()
-    while ($i -lt $lines.Count -and $lines[$i] -match '^>\s?(.*)$') { $quote += $Matches[1].Trim(); $i++ }
-    $text = (($quote | Where-Object { $_ }) -join ' ').Trim()
-    if (-not $text -or $text -match '^(\*\*)?[\p{So}\p{Cs}]') { return $null }
-    $text = $text -replace '^\*\*TL;DR:?\*\*:?\s*', ''
-    if ($text.Length -gt $MaxLength) { $text = $text.Substring(0, $MaxLength - 1).TrimEnd() + '…' }
-    return $text
+function Test-GlobMatch([string]$RelativePath, [string[]]$Patterns) {
+    if (-not $Patterns -or $Patterns.Count -eq 0) { return $false }
+    $norm = $RelativePath.Replace('\', '/').TrimStart('./')
+    foreach ($pat in $Patterns) {
+        if ([string]::IsNullOrWhiteSpace($pat)) { continue }
+        $p = $pat.Replace('\', '/').Trim().TrimStart('./').TrimEnd('/')
+        if ($p -notmatch '[*?]') {
+            if ($norm.Equals($p, [StringComparison]::OrdinalIgnoreCase) -or $norm.StartsWith("$p/", [StringComparison]::OrdinalIgnoreCase)) { return $true }
+            continue
+        }
+        $rx = ConvertTo-GlobRegex $p
+        if ($rx -and [regex]::IsMatch($norm, $rx, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)) { return $true }
+    }
+    return $false
 }
 
 # Markdown links and images whose target is a local path (no URI scheme, not an anchor).
@@ -175,8 +186,10 @@ function ConvertTo-TitleCase([string]$Slug) {
 }
 
 function Get-MarkdownPages([string]$Root, [string[]]$Exclude = @()) {
+    $defaultExclude = @('.cache/**', 'dist/**')
+    $allExclude = @($defaultExclude + $Exclude)
     Get-ChildItem -LiteralPath $Root -Recurse -File -Filter '*.md' | Where-Object {
         $rel = Get-RelativePath $Root $_.FullName
-        -not ($Exclude | Where-Object { $rel -like $_ })
+        -not (Test-GlobMatch $rel $allExclude)
     } | Sort-Object FullName
 }
